@@ -86,7 +86,7 @@ def zscore(x):
     return (x - m) / s if s > 0 else x * 0
 
 
-def analyse(counts, desc, subjects, samples):
+def prepare(counts, desc, subjects, samples):
     cols = [c for c in counts.columns if c.startswith("GTEX-")]
     counts = counts[cols]
     subj_id = pd.Series(["-".join(c.split("-")[:2]) for c in cols], index=cols)
@@ -116,12 +116,24 @@ def analyse(counts, desc, subjects, samples):
         geo = logX.mean(1)
     fin = np.isfinite(geo)
     sf = np.exp(np.median((logX[fin] - geo[fin, None]), axis=0))
-    Y = np.log2(X / sf + 1).T  # samples x genes
+    Y = np.log2(X / sf + 1).T.astype(np.float32)  # samples x genes
+    return Y, list(genes), list(sym), meta
 
+
+def analyse(counts, desc, subjects, samples):
+    Y, genes, sym, meta = prepare(counts, desc, subjects, samples)
+    meta = meta.copy()
+    meta["rin_z"] = zscore(meta["SMRIN"].values)
+    meta["isch_z"] = zscore(meta["SMTSISCH"].values)
+    return fit(Y, genes, sym, meta)
+
+
+def fit(Y, genes, sym, meta):
+    Y = np.asarray(Y, dtype=np.float64)
     n = Y.shape[0]
     sex = (meta["SEX"].values == 2).astype(float)
-    rin = zscore(meta["SMRIN"].values)
-    isch = zscore(meta["SMTSISCH"].values)
+    rin = meta["rin_z"].values
+    isch = meta["isch_z"].values
     hardy = meta["DTHHRDY"].fillna(-1).astype(int).astype(str)
     hd = pd.get_dummies(hardy, drop_first=True).values.astype(float)
     cov = np.column_stack([np.ones(n), sex, rin, isch, hd])
@@ -173,6 +185,51 @@ def analyse(counts, desc, subjects, samples):
     }
 
 
+ALL_KEY = "all_brain"
+ALL_LABEL = "All brain regions (pooled per donor)"
+
+
+def write(out, key, label, data, index, first=False):
+    data["region"] = label
+    with open(os.path.join(out, "data", key + ".json"), "w") as f:
+        json.dump(data, f, separators=(",", ":"))
+    entry = {"key": key, "label": label, "n": data["n"], "n_total": data["n_total"], "n_genes": len(data["genes"])}
+    if first:
+        index.insert(0, entry)
+    else:
+        index.append(entry)
+    print("done", key, data["n_total"], "donors", len(data["genes"]), "genes", data["n"], flush=True)
+
+
+def pooled(pool):
+    """Average each donor's region-centred expression over all brain regions they gave.
+
+    Genes must be expressed in at least half of the regions; a donor's value is the mean
+    over the regions where that gene was tested. One value per donor, so donors are independent.
+    """
+    from collections import Counter
+    counts = Counter(g for yc, _, _ in pool for g in yc.columns)
+    genes = sorted(g for g, c in counts.items() if c >= len(pool) / 2)
+    sym = {}
+    for _, _, m in pool:
+        sym.update(m)
+    total = None
+    nobs = None
+    for yc, _, _ in pool:
+        part = yc.reindex(columns=genes)
+        s_ = part.groupby(level=0).sum(min_count=1)
+        c_ = part.notna().groupby(level=0).sum()
+        total = s_ if total is None else total.add(s_, fill_value=0)
+        nobs = c_ if nobs is None else nobs.add(c_, fill_value=0)
+    mean = (total / nobs.replace(0, np.nan)).astype(np.float32)
+    meta = pd.concat([m for _, m, _ in pool])
+    donor = meta.groupby("SUBJID").agg({"SEX": "first", "AGE": "first", "DTHHRDY": "first", "rin_z": "mean", "isch_z": "mean"})
+    donor = donor.loc[mean.index]
+    # genes missing for a donor (region not sampled) -> donor's overall gene mean is unknown; fill with 0 (= region average)
+    Y = mean.fillna(0).values
+    return fit(Y, genes, [sym[g] for g in genes], donor.reset_index())
+
+
 def main():
     dl, out = sys.argv[1], sys.argv[2]
     os.makedirs(dl, exist_ok=True)
@@ -181,19 +238,30 @@ def main():
     subjects = pd.read_csv(subj_path, sep="\t")
     samples = pd.read_csv(samp_path, sep="\t", usecols=["SAMPID", "SMRIN", "SMTSISCH"], low_memory=False)
     index = []
+    pool = []
     for key, label in REGIONS.items():
         try:
             path = fetch(f"{BUCKET}/{COUNTS.format(key)}", os.path.join(dl, key + ".gct.gz"))
             counts, desc = read_gct(path)
-            data = analyse(counts, desc, subjects, samples)
+            Y, genes, sym, meta = prepare(counts, desc, subjects, samples)
+            meta = meta.copy()
+            meta["rin_z"] = zscore(meta["SMRIN"].values)
+            meta["isch_z"] = zscore(meta["SMTSISCH"].values)
+            data = fit(Y, genes, sym, meta)
+            # keep region-centred expression for the pooled all-brain analysis
+            yc = pd.DataFrame(Y - Y.mean(0), index=meta["SUBJID"].values, columns=genes)
+            pool.append((yc, meta[["SUBJID", "SEX", "AGE", "DTHHRDY", "rin_z", "isch_z"]].copy(), dict(zip(genes, sym))))
+            del counts, Y
         except Exception as e:  # keep going with the other regions
             print("FAILED", key, repr(e), flush=True)
             continue
-        data["region"] = label
-        with open(os.path.join(out, "data", key + ".json"), "w") as f:
-            json.dump(data, f, separators=(",", ":"))
-        index.append({"key": key, "label": label, "n": data["n"], "n_total": data["n_total"], "n_genes": len(data["genes"])})
-        print("done", key, data["n_total"], "samples", len(data["genes"]), "genes", data["n"], flush=True)
+        write(out, key, label, data, index)
+    if len(pool) > 1:
+        try:
+            data = pooled(pool)
+            write(out, ALL_KEY, ALL_LABEL, data, index, first=True)
+        except Exception as e:
+            print("FAILED pooled", repr(e), flush=True)
     if not index:
         sys.exit("no regions built")
     with open(os.path.join(out, "data", "index.json"), "w") as f:
