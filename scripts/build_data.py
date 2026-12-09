@@ -17,6 +17,8 @@ BUCKET = "https://storage.googleapis.com/adult-gtex"
 COUNTS = "bulk-gex/v8/rna-seq/counts-by-tissue/gene_reads_2017-06-05_v8_{}.gct.gz"
 META_PREFIX = "annotations/v8/metadata-files/"
 AGES = ["20-29", "30-39", "40-49", "50-59", "60-69", "70-79"]
+BASELINE = ["20-29", "30-39"]          # fixed young reference group
+TARGETS = ["40-49", "50-59", "60-69", "70-79"]
 REGIONS = {
     "brain_frontal_cortex_ba9": "Frontal Cortex (BA9)",
     "brain_cortex": "Cortex",
@@ -139,21 +141,28 @@ def fit(Y, genes, sym, meta):
     cov = np.column_stack([np.ones(n), sex, rin, isch, hd])
 
     age = meta["AGE"].values
+    base = np.isin(age, BASELINE)
     res = {"fc": [], "p": [], "q": [], "n": []}
-    for a in AGES:
-        g = (age == a).astype(float)
-        res["n"].append(int(g.sum()))
-        if g.sum() < MIN_GROUP or (1 - g).sum() < MIN_GROUP:
+    for a in TARGETS:
+        tgt = age == a
+        res["n"].append(int(tgt.sum()))
+        if tgt.sum() < MIN_GROUP or base.sum() < MIN_GROUP:
             res["fc"].append(None); res["p"].append(None); res["q"].append(None)
             continue
-        D = np.column_stack([cov[:, :1], g, cov[:, 1:]])
-        # drop rank-deficient columns
-        q_, r_ = np.linalg.qr(D)
-        D = D[:, np.abs(np.diag(r_)) > 1e-8]
+        keep = base | tgt
+        g = tgt[keep].astype(float)
+        C = cov[keep]
+        D = np.column_stack([C[:, :1], g, C[:, 1:]])
+        # drop constant / rank-deficient covariate columns (never the intercept or group)
+        _, r_ = np.linalg.qr(D)
+        ok = np.abs(np.diag(r_)) > 1e-8
+        ok[:2] = True
+        D = D[:, ok]
+        Yk = Y[keep]
         XtX_inv = np.linalg.pinv(D.T @ D)
-        B = XtX_inv @ D.T @ Y
-        resid = Y - D @ B
-        dof = n - D.shape[1]
+        B = XtX_inv @ D.T @ Yk
+        resid = Yk - D @ B
+        dof = D.shape[0] - D.shape[1]
         s2 = (resid ** 2).sum(0) / dof
         se = np.sqrt(s2 * XtX_inv[1, 1])
         t = B[1] / se
@@ -173,8 +182,12 @@ def fit(Y, genes, sym, meta):
         return enc(-np.log10(np.maximum(arr, 1e-300)), 3)
 
     return {
-        "ages": AGES,
+        "ages": TARGETS,
+        "baseline": "20-39",
         "n": res["n"],
+        "n_base": int(base.sum()),
+        "ages_all": AGES,
+        "n_all": [int((age == a).sum()) for a in AGES],
         "n_total": int(n),
         "genes": [str(s) for s in sym],
         "ids": [g.split(".")[0] for g in genes],
