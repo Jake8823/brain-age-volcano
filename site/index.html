@@ -45,6 +45,7 @@ button:hover{border-color:var(--text-3)}
 #volcano{height:600px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--text-2);padding:0 16px 12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.note{margin:0 16px 10px;padding:8px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-2)}
 .caveat{font-size:12px;color:var(--text-3);padding:0 16px 14px}
 .panel{padding:16px;max-height:900px;overflow:auto}
 .panel h2{font-size:22px;margin:0}
@@ -90,7 +91,7 @@ ul.terms li{margin:2px 0}
   <div class="ctl"><label for="fdr">FDR cut-off</label>
     <select id="fdr"><option value="0.01">0.01</option><option value="0.05" selected>0.05</option><option value="0.1">0.10</option><option value="0.25">0.25 (exploratory)</option></select></div>
   <div class="ctl"><label for="lfc">|log2 FC| min</label>
-    <select id="lfc"><option value="0">0</option><option value="0.25" selected>0.25</option><option value="0.5">0.5</option><option value="1">1</option></select></div>
+    <select id="lfc"><option value="0" selected>0</option><option value="0.25">0.25</option><option value="0.5">0.5</option><option value="1">1</option></select></div>
   <div class="ctl"><label for="search">Find gene</label><input id="search" type="search" list="genelist" placeholder="e.g. C4A, GFAP"><datalist id="genelist"></datalist></div>
   <div class="ctl"><label>&nbsp;</label><button id="reset">Reset zoom</button></div>
 </div>
@@ -105,6 +106,7 @@ ul.terms li{margin:2px 0}
         <span><i style="background:var(--down)"></i><span id="ndown">Lower in this age</span></span>
         <span><i style="background:var(--ns)"></i>Not significant</span>
       </div>
+      <div class="note" id="note" hidden></div>
       <div class="caveat">x: log2 fold change for donors in this bracket vs all other donors (adjusted for sex, RNA quality, ischaemic time and death circumstances). y: −log10 p. Coloured genes pass both cut-offs. Older brackets have few donors, so treat them with care.</div>
     </div>
     <div class="lists">
@@ -120,7 +122,7 @@ ul.terms li{margin:2px 0}
 <section class="about">
   <h2>About the data</h2>
   <p><b>Source.</b> Gene-level RNA-seq read counts from the <a href="https://gtexportal.org/" target="_blank" rel="noopener">GTEx project</a> (Analysis v8, public release), with donor age bracket, sex and death circumstances from the public subject annotations. GTEx only publishes age in 10-year brackets, from 20–29 to 70–79. Each donor counts once per region. The default view, <i>All brain regions</i>, centres every gene within each region and then averages each donor's values across all the brain regions they gave, so every donor counts once and the young and old brackets have more donors behind them.</p>
-  <p><b>Method.</b> Genes with at least 1 count per million in 20% of samples are kept. Counts are normalised with median-of-ratios size factors and log2-transformed. For each age bracket, every gene is fitted with a linear model: expression ~ in-this-bracket + sex + RIN + ischaemic time + Hardy death scale. The in-bracket coefficient is the log2 fold change against all other ages. P-values come from the t-statistic and are corrected with Benjamini–Hochberg (FDR). This is a fast linear-model screen, not a full DESeq2/limma-voom analysis, and the findings show association, not cause.</p>
+  <p><b>Method.</b> Genes with at least 1 count per million in 20% of samples are kept. Counts are normalised with median-of-ratios size factors and log2-transformed. For each age bracket, every gene is fitted with a linear model: expression ~ in-this-bracket + sex + RIN + ischaemic time + Hardy death scale. The in-bracket coefficient is the log2 fold change against all other ages. P-values come from the t-statistic and are corrected with Benjamini–Hochberg (FDR). GTEx brain donors are mostly aged 50–69, so the youngest and oldest brackets have few donors and little statistical power, and age brackets can also differ in hidden ways such as when the samples were collected. This is a fast linear-model screen, not a full DESeq2/limma-voom analysis, and the findings show association, not cause.</p>
   <p><b>Gene information</b> is loaded live from <a href="https://mygene.info" target="_blank" rel="noopener">MyGene.info</a> (NCBI Gene, Gene Ontology, Reactome, KEGG, WikiPathways). Code and pipeline: <a href="https://github.com/Jake8823/brain-age-volcano" target="_blank" rel="noopener">github.com/Jake8823/brain-age-volcano</a>.</p>
   <p>Built by Jake Decker-Evans.</p>
 </section>
@@ -218,6 +220,11 @@ function draw(){
   $('#nup').textContent=`Higher in this age (${ups.length.toLocaleString()})`;
   $('#ndown').textContent=`Lower in this age (${downs.length.toLocaleString()})`;
   chips('#topup', ups.slice(0,24)); chips('#topdown', downs.slice(0,24));
+  const note=$('#note');
+  if(!ups.length && !downs.length){
+    note.hidden=false;
+    note.innerHTML=`No genes pass FDR ${fdr}${lfc?` and |log2 FC| ≥ ${lfc}`:''} for ages ${label}. Only ${d.n[a]} donors are in this bracket, so the test has little power. Grey dots further from the centre still show the direction of change. Try FDR 0.25, the 40–49 or 60–69 bracket, or click a gene to see its trend.`;
+  } else note.hidden=true;
 
   const hov = '<b>%{text}</b><br>log2 FC %{x:.2f}<br>−log10 p %{y:.2f}<extra></extra>';
   const mk=(g,color,name,size,op)=>({type:'scattergl',mode:'markers',name,x:g.x,y:g.y,customdata:g.c,text:g.c.map(i=>d.genes[i]),
