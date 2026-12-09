@@ -135,7 +135,7 @@ const fmtP = nl => nl==null ? '–' : (nl>=4 ? '1e-'+Math.floor(nl) : Math.pow(1
 async function init(){
   const h = new URLSearchParams(location.hash.slice(1));
   try{
-    state.index = await (await fetch('data/index.json')).json();
+    state.index = await (await fetch('data/index.json',{cache:'no-cache'})).json();
   }catch(e){ $('#status').textContent='Could not load data/index.json'; return; }
   const sel = $('#region');
   state.index.regions.forEach(r=>{ const o=document.createElement('option'); o.value=r.key; o.textContent=`${r.label} (${r.n_total} donors)`; sel.appendChild(o); });
@@ -160,7 +160,7 @@ async function init(){
 async function loadRegion(key, keepGene, geneSym){
   stopPlay();
   $('#ptitle').textContent='Loading…';
-  if(!state.cache[key]) state.cache[key] = await (await fetch(`data/${key}.json`)).json();
+  if(!state.cache[key]) state.cache[key] = await (await fetch(`data/${key}.json`,{cache:'no-cache'})).json();
   const prevSym = state.gene!=null && state.data ? state.data.genes[state.gene] : null;
   state.region = key; state.data = state.cache[key];
   const d = state.data;
@@ -263,7 +263,7 @@ function selectGene(i, zoomTo){
 function updateHash(){
   const p=new URLSearchParams({region:state.region, age:state.age});
   if(state.gene!=null) p.set('gene', state.data.genes[state.gene]);
-  history.replaceState(null,'','#'+p.toString());
+  state.lastHash=p.toString(); history.replaceState(null,'','#'+state.lastHash);
 }
 
 function renderPanel(statsOnly){
@@ -345,6 +345,7 @@ function startPlay(){
 }
 function stopPlay(){ clearInterval(state.playing); state.playing=null; $('#play').textContent='▶'; $('#play').setAttribute('aria-label','Play'); }
 
+window.addEventListener('hashchange', ()=>{ if(location.hash.slice(1)!==state.lastHash) location.reload(); });
 init();
 </script>
 </body>
