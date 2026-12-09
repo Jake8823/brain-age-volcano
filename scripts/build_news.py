@@ -68,6 +68,7 @@ def load_symbols(site):
     return {s.upper(): s for s in syms if s and not s.startswith(("RP11-", "RP1-", "RP3-", "RP4-", "RP5-", "AC0", "AL", "AP0", "CTD-", "CTC-", "CTB-", "LINC"))}
 
 
+NOTICE = re.compile(r"^(expression of concern|retraction|retracted|erratum|correction|corrigendum|withdrawn)\b", re.I)
 TOKEN = re.compile(r"(?<![A-Za-z0-9-])([A-Z][A-Z0-9]{1,9}(?:-[A-Z0-9]{1,4})?)(?![A-Za-z0-9])")
 
 
@@ -139,13 +140,16 @@ def pubmed(symbols):
         for g in match_title(title, symbols):
             if g not in genes:
                 genes.append(g)
-        if not genes:
+        if not genes or NOTICE.match(title):
             continue
-        date = s.get("sortpubdate") or s.get("epubdate") or s.get("pubdate") or ""
+        # date the paper by when it appeared in PubMed (journal issue dates can be months ahead)
+        hist = {h.get("pubstatus"): h.get("date", "") for h in s.get("history", [])}
+        date = hist.get("entrez") or hist.get("pubmed") or s.get("epubdate") or s.get("sortpubdate") or ""
         try:
-            iso = dt.datetime.strptime(date[:10], "%Y/%m/%d").date().isoformat()
+            d0 = dt.datetime.strptime(date[:10], "%Y/%m/%d").date()
         except ValueError:
-            iso = dt.date.today().isoformat()
+            d0 = dt.date.today()
+        iso = min(d0, dt.date.today()).isoformat()
         items.append({"type": "paper", "title": title, "url": f"https://pubmed.ncbi.nlm.nih.gov/{pid}/",
                       "source": s.get("fulljournalname") or s.get("source", "PubMed"), "date": iso, "genes": genes[:6]})
     return items
