@@ -81,6 +81,7 @@ button,select,input{font:inherit;color:inherit}
 .mol .tools button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;min-height:36px}
 .mol .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink3);font-size:14px}
 .report{border:1px solid var(--line);border-radius:16px;padding:20px 22px;background:var(--bg);max-height:clamp(360px,52vw,560px);overflow:auto}
+.back{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#e2e2de);background:transparent;color:inherit;border-radius:8px;padding:6px 12px;min-height:38px;font:inherit;font-size:14px;cursor:pointer;margin-bottom:10px}.back:hover{border-color:currentColor}.back:focus-visible{outline:2px solid var(--haem,#8c1c2f);outline-offset:2px}
 .report .kicker{font-size:13px;color:var(--ink3)}
 .report h2{font-size:26px;line-height:1.15;margin:4px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
@@ -102,7 +103,7 @@ button,select,input{font:inherit;color:inherit}
       <div class="tools"><button id="resetview">Reset view</button><button id="spin" aria-pressed="false">Rotate</button></div>
       <div class="key" id="molkey"></div>
     </div>
-    <aside class="report" id="report" aria-live="polite">
+    <aside class="report" id="report" aria-live="polite" tabindex="-1">
       <h2>No variant selected</h2>
       <p class="empty">Select a variant on the gene map or in the table below. Well-characterised alleles:</p>
       <div class="multi" id="starters"></div>
@@ -293,14 +294,15 @@ async function init(){
   initMol();
 }
 
-function setGene(k,selId){
+function setGene(k,selId,nohist){
   S.gene=k; S.sel=null; S.limit=60;
+  if(!nohist&&!selId) history.replaceState(null,'',`#${k}`);
   document.querySelectorAll('#genes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k));
   const g=S.data.genes[k];
   $('#maptitle').textContent=`${k}: variant positions`;
   renderLegend(); drawMap(); renderTable(); renderStarters();
-  if(selId){ const v=g.variants.find(x=>x.id===selId); if(v) select(v); }
-  else { setReport(null); }
+  const sv=selId?g.variants.find(x=>x.id===selId):null;
+  if(sv) select(sv,false,true); else setReport(null);
   styleMol();
 }
 
@@ -319,8 +321,10 @@ function renderLegend(){
   const all=g.variants.filter(v=>v.cat!=='large'&&plp(v));
   $('#legend').innerHTML=GROUPS.map(G=>{const n=all.filter(v=>G.cats.includes(v.cat)).length;
     return `<button data-k="${G.k}" aria-pressed="${S.show.has(G.k)}"><i style="background:var(${G.col})"></i>${G.label}<b>${n}</b></button>`}).join('')
+    + (S.show.size<GROUPS.length?`<button data-all>Show all types</button>`:'')
     + (g.other?`<span class="chip" title="Records not placed on a single transcript, mostly large deletions">+ ${g.other} large deletions / multi-gene records</span>`:'');
-  document.querySelectorAll('#legend button').forEach(b=>b.onclick=()=>{const k=b.dataset.k; S.show.has(k)?S.show.delete(k):S.show.add(k); renderLegend(); drawMap(); renderTable();});
+  const allBtn=document.querySelector('#legend [data-all]'); if(allBtn) allBtn.onclick=()=>{S.show=new Set(GROUPS.map(g=>g.k)); renderLegend(); drawMap(); renderTable();};
+  document.querySelectorAll('#legend button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k; S.show.has(k)?S.show.delete(k):S.show.add(k); renderLegend(); drawMap(); renderTable();});
 }
 
 /* ---------- gene map ---------- */
@@ -396,11 +400,16 @@ function renderTable(){
   $('#rows').innerHTML=vs.slice(0,S.limit).map(v=>{const G=GOF[v.cat]||GROUPS[6];
     return `<tr data-id="${v.id}" class="${S.sel&&S.sel.id===v.id?'on':''}"><td><b>${esc(displayName(v,g))}</b></td><td class="m">${esc(v.c)}</td><td class="m">${esc(v.p||'–')}</td>
       <td><span class="dot" style="background:var(${G.col})"></span>${CATNAME[v.cat]||v.cat}</td><td>${CLSNAME[v.cls]} ${'★'.repeat(v.st)}</td><td>${esc((v.tr||[]).slice(0,2).join('; '))}</td></tr>`}).join('')
-    || `<tr><td colspan="6" class="empty">No variants match. Try another search or classification.</td></tr>`;
+    || `<tr><td colspan="6" class="empty">No variants match the current search and filters. <button class="back" type="button" data-reset style="margin:6px 0 0">Reset search and filters</button></td></tr>`;
   $('#more').hidden=vs.length<=S.limit;
-  document.querySelectorAll('#rows tr[data-id]').forEach(r=>r.onclick=()=>{const v=g.variants.find(x=>x.id===+r.dataset.id); select(v,true);});
+  document.querySelectorAll('#rows [data-reset]').forEach(b=>b.onclick=e=>{e.stopPropagation(); resetFilters();});
+  document.querySelectorAll('#rows tr[data-id]').forEach(r=>{r.tabIndex=0; r.onclick=()=>{const v=g.variants.find(x=>x.id===+r.dataset.id); select(v,true);}; r.onkeydown=e=>{if(e.key==='Enter') r.onclick();};});
 }
 
+function resetFilters(){
+  $('#q').value=''; $('#fcls').value='PLP'; S.show=new Set(GROUPS.map(g=>g.k)); S.limit=60;
+  renderLegend(); drawMap(); renderTable();
+}
 function renderStarters(){
   const g=S.data.genes[S.gene];
   const ORDER={HBB:['c.93-21G>A','c.118C>T','c.79G>A','c.20A>T','c.92+1G>A','c.126_129del','c.316-197C>T','c.-78A>G'],HBA2:['c.427T>C','c.427T>A','c.377T>C'],HBA1:[]};
@@ -459,7 +468,8 @@ function setReport(v){
   if(!v){ box.innerHTML=`<p class="kicker">${esc(S.gene)} · ${esc(g.protein)}</p><h2>No variant selected</h2><p class="empty">Select a variant on the gene map or in the table below. Well-characterised alleles:</p><div class="multi" id="starters"></div>`; renderStarters(); return; }
   const G=GOF[v.cat]||GROUPS[6];
   const prot=v.aa!=null&&v.cat==='missense'?`<p><b>Protein:</b> ${glyph(g)}${v.aa} ${AAFULL[v.from]} → ${AAFULL[v.to]||v.to} <span style="color:var(--ink3)">(traditional numbering; HGVS ${esc(v.p)})</span></p>`:'';
-  box.innerHTML=`<p class="kicker">${esc(S.gene)} · ${esc(g.protein)}</p>
+  box.innerHTML=`<button class="back" id="backbtn" type="button" aria-label="Back to the variant list">← Back to variant list</button>
+    <p class="kicker">${esc(S.gene)} · ${esc(g.protein)}</p>
     <h2>${esc(displayName(v,g))}</h2>
     <div class="chips"><span class="chip cls-${v.cls}">${CLSNAME[v.cls]}</span><span class="chip" title="ClinVar review status">${'★'.repeat(v.st)}${'☆'.repeat(4-v.st)}</span><span class="chip" style="border-color:var(${G.col})">${CATNAME[v.cat]}</span></div>
     <div class="hgvs">${esc(S.gene)}:${esc(v.c)}${v.p?` · ${esc(v.p)}`:''}</div>
@@ -469,13 +479,35 @@ function setReport(v){
     ${v.aa!=null&&v.cat==='missense'?`<h3>Structural context</h3>${structural(v,g)}`:''}
     ${(v.tr||[]).length?`<h3>Conditions in ClinVar</h3><ul>${v.tr.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
     ${(v.al||[]).length?`<h3>Synonyms</h3><p>${v.al.map(esc).join(' · ')}</p>`:''}
-    <p style="margin-top:14px"><a href="https://www.ncbi.nlm.nih.gov/clinvar/variation/${v.id}/" target="_blank" rel="noopener">Open in ClinVar ↗</a></p>`;
+    <p style="margin-top:14px"><a href="https://www.ncbi.nlm.nih.gov/clinvar/variation/${v.id}/" target="_blank" rel="noopener">Open in ClinVar ↗</a></p>
+    <button class="back" type="button" style="margin-top:8px" data-back>← Back to variant list</button>`;
+  box.querySelectorAll('#backbtn,[data-back]').forEach(b=>b.onclick=()=>clearSel());
+  box.scrollTop=0;
 }
-function select(v,scroll){
+function select(v,scroll,nohist){
   if(!v) return; S.sel=v; setReport(v); drawMap(); renderTable(); styleMol();
-  history.replaceState(null,'',`#${S.gene}-${v.id}`);
+  const h=`#${S.gene}-${v.id}`;
+  if(!nohist&&location.hash!==h) history.pushState({sel:true},'',h);
   if(scroll&&window.innerWidth<960) $('#report').scrollIntoView({behavior:'smooth',block:'start'});
 }
+// return to the variant list: always available from any selected variant
+function clearSel(nohist){
+  if(!S.sel){ setReport(null); return; }
+  S.sel=null; setReport(null); drawMap(); renderTable(); styleMol();
+  if(S.viewer) S.viewer.zoomTo({},500);
+  if(!nohist) history.pushState({sel:false},'',`#${S.gene}`);
+  $('#report').focus?.({preventScroll:true});
+}
+// browser back/forward follows the selection
+function applyHash(){
+  const m=location.hash.slice(1).match(/^(HBB|HBA1|HBA2)(?:-(\d+))?$/);
+  const gene=m?m[1]:'HBB', id=m&&m[2]?+m[2]:null;
+  if(gene!==S.gene){ setGene(gene,id,true); return; }
+  const v=id?S.data.genes[gene].variants.find(x=>x.id===id):null;
+  v?select(v,false,true):clearSel(true);
+}
+window.addEventListener('popstate',()=>{ if(S.data) applyHash(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&S.sel&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)) clearSel(); });
 
 /* ---------- 3D ---------- */
 async function initMol(){
