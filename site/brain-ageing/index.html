@@ -3,29 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brain gene expression across age · jakede.net</title>
+<title>Age-associated gene expression in the human brain · Jake Decker-Evans</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <meta name="description" content="Interactive volcano plot: which genes are expressed more or less in older human brains than in under-40s, using public GTEx data. Click genes from the latest research and news to see how they change with age.">
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <style>
 :root{
   --surface:#ffffff; --surface-2:#f6f6f4; --border:#e2e2de;
   --text:#191919; --text-2:#5f5f5f; --text-3:#8a8a8a;
-  --up:#d9453b; --down:#2370cd; --ns:#c9c9c9; --hl:#191919; --accent:#2370cd; --news:#6a4ce2; --new:#0a7d1d;
+  --up:#d9453b; --down:#2370cd; --ns:#c9c9c9; --hl:#191919; --accent:#8c1c2f; --news:#6a4ce2; --new:#0a7d1d;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root{--surface:#191919;--surface-2:#222221;--border:#333331;--text:#efefef;--text-2:#a3a3a3;--text-3:#7a7a7a;
-  --up:#eb6263;--down:#338ced;--ns:#4a4a4a;--hl:#ffffff;--accent:#338ced;--news:#9887ef;--new:#0aac23;color-scheme:dark;}
+  --up:#eb6263;--down:#338ced;--ns:#4a4a4a;--hl:#ffffff;--accent:#e2788a;--news:#9887ef;--new:#0aac23;color-scheme:dark;}
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--surface);color:var(--text);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--surface);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,sans-serif}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.005em}
+/* shared site header (same on every page) */
+.site{display:flex;justify-content:space-between;align-items:baseline;gap:10px 24px;flex-wrap:wrap;padding:18px 0;border-bottom:1px solid var(--sline,#e4e2de)}
+.site .name{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:18px;color:inherit;text-decoration:none}
+.site nav{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:14px}
+.site nav a{color:inherit;opacity:.72;text-decoration:none}.site nav a:hover{opacity:1;text-decoration:underline}
+.site nav a[aria-current]{opacity:1;font-weight:600}
+.foot{border-top:1px solid var(--sline,#e4e2de);margin-top:40px;padding:20px 0 36px;font-size:14px;opacity:.7}
+@media (prefers-color-scheme:dark){:root{--sline:#2e2e2e}}
+
 a{color:var(--accent)}
 button{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:6px;padding:5px 10px}
 button:hover{border-color:var(--text-3)}
 .wrap{max-width:1360px;margin:0 auto;padding:24px 20px 48px}
-header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;flex-wrap:wrap}
-header h1{font-size:28px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
-header p{margin:0;color:var(--text-2);max-width:820px}
+header.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;flex-wrap:wrap;margin-top:24px}
+header.top h1{font-size:28px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+header.top p{margin:0;color:var(--text-2);max-width:820px}
 .help-btn{white-space:nowrap}
 
 /* guide */
@@ -134,28 +146,28 @@ dl.gloss dd{margin:0}
 </head>
 <body>
 <div class="wrap">
-<nav style="display:flex;justify-content:space-between;align-items:center;padding:0 0 14px;margin-bottom:16px;border-bottom:1px solid var(--border);font-size:14px"><a href="/" style="color:var(--text-2);text-decoration:none"><b style="color:var(--text)">Jake Decker-Evans</b> · Projects</a><a href="/thalassaemia/" style="color:var(--text-2)">Next project: Thalassaemia mutations →</a></nav>
-<header>
+<header class="site"><a class="name" href="/">Jake Decker-Evans</a><nav aria-label="Site"><a href="/">Home</a><a href="/thalassaemia/">Thalassaemia variants</a><a href="/brain-ageing/" aria-current="page">Brain gene expression</a><a href="https://github.com/Jake8823" target="_blank" rel="noopener">GitHub</a></nav></header>
+<header class="top">
   <div>
-    <h1>How does gene expression in the brain change with age?</h1>
-    <p>Each dot is one of about 17,000 genes measured in the brains of <span id="ndon">382</span> adult donors from the GTEx project. Move the slider to an age group and see which genes are expressed <b class="up-t">more</b> or <b class="down-t">less</b> than in people under 40. Click any gene to see what it does, or pick one from the research and news feed.</p>
+    <h1>Age-associated gene expression in the human brain</h1>
+    <p>A differential expression analysis of GTEx v8 brain RNA-seq data from <span id="ndon">382</span> adult donors. Each point represents one of approximately 17,000 genes. Select an age group to compare expression in that group with expression in donors aged 20–39 (<b class="up-t">higher</b> or <b class="down-t">lower</b>). Select a gene for its annotation, or select an entry in the literature list.</p>
   </div>
-  <button class="help-btn" id="helpbtn" aria-expanded="true">How to read this</button>
+  <button class="help-btn" id="helpbtn" aria-expanded="true">How to read this figure</button>
 </header>
 
 <section class="guide" id="guide" aria-label="How to read this chart">
-  <div class="guide-head"><h2>How to read this in 30 seconds</h2><button id="guideclose">Got it</button></div>
-  <p class="whatis"><b>What's a volcano plot?</b> A standard way to show thousands of genes at once. Each gene is placed by <b>how much its expression changed</b> (left–right, the fold change) and <b>how statistically significant that change is</b> (up–down, −log10 of the p-value). Unchanged genes pile up near the bottom centre. Genes that change a lot <i>and</i> reliably spray up and out to the sides, which gives the shape its name.</p>
+  <div class="guide-head"><h2>How to read this figure</h2><button id="guideclose">Hide</button></div>
+  <p class="whatis"><b>Volcano plots.</b> A volcano plot is a standard way to summarise a differential expression analysis of thousands of genes. Each gene is placed by <b>how much its expression changed</b> (left–right, the fold change) and <b>how statistically significant that change is</b> (up–down, −log10 of the p-value). Genes with little change cluster near the bottom centre. Genes with large and statistically robust changes appear towards the upper left and upper right, giving the plot its characteristic shape.</p>
   <div class="steps">
-    <div class="step"><span class="num">1</span><b>Pick an age group</b>Drag the slider or click an age label. Every group is compared with the same reference: donors aged 20–39.</div>
-    <div class="step"><span class="num">2</span><b>Left or right = direction</b>
-      Dots to the <span class="up-t">right</span> are genes expressed more in that age group than in under-40s; dots to the <span class="down-t">left</span> are expressed less. Further out = bigger change.
+    <div class="step"><span class="num">1</span><b>Age group</b>Drag the slider or click an age label. Every group is compared with the same reference: donors aged 20–39.</div>
+    <div class="step"><span class="num">2</span><b>Horizontal axis: change</b>
+      Dots to the <span class="up-t">right</span> are genes expressed more in that age group than in under-40s; dots to the <span class="down-t">left</span> are expressed less. Distance from the centre indicates the size of the change.
       <svg class="mini-volcano" viewBox="0 0 220 70" aria-hidden="true"><line x1="110" y1="4" x2="110" y2="62" stroke="currentColor" stroke-opacity=".25"/><line x1="8" y1="62" x2="212" y2="62" stroke="currentColor" stroke-opacity=".25"/>
         <circle cx="40" cy="18" r="4" fill="var(--down)"/><circle cx="60" cy="30" r="4" fill="var(--down)"/><circle cx="175" cy="14" r="4" fill="var(--up)"/><circle cx="160" cy="28" r="4" fill="var(--up)"/>
         <circle cx="100" cy="55" r="3" fill="var(--ns)"/><circle cx="118" cy="52" r="3" fill="var(--ns)"/><circle cx="126" cy="57" r="3" fill="var(--ns)"/><circle cx="94" cy="58" r="3" fill="var(--ns)"/>
         <text x="10" y="70" font-size="9" fill="var(--down)">← lower</text><text x="170" y="70" font-size="9" fill="var(--up)">higher →</text></svg></div>
-    <div class="step"><span class="num">3</span><b>Higher up = more certain</b>The vertical position shows how confident the statistics are that the change is real and not chance. Coloured dots pass the significance test; grey dots don't.</div>
-    <div class="step"><span class="num">4</span><b>Click a gene</b>See what it does, which pathways it's in, and its path across all age groups. Genes in the <span style="color:var(--news);font-weight:600">research and news feed</span> can be ringed on the plot.</div>
+    <div class="step"><span class="num">3</span><b>Vertical axis: evidence</b>The vertical position shows the strength of statistical evidence for the change (−log10 p). Coloured points pass the chosen false discovery rate; grey points do not.</div>
+    <div class="step"><span class="num">4</span><b>Gene details</b>Select a gene to view its function, pathways and position in every age group. Genes mentioned in the <span style="color:var(--news);font-weight:600">literature list</span> are outlined on the plot.</div>
   </div>
 </section>
 
@@ -177,14 +189,14 @@ dl.gloss dd{margin:0}
 <div class="grid">
   <div>
     <div class="card">
-      <div class="plot-head"><h2 id="ptitle">Loading…</h2><span class="meta" id="pmeta"></span> <a class="meta" href="#volcano-def">What's a volcano plot?</a></div>
+      <div class="plot-head"><h2 id="ptitle">Loading…</h2><span class="meta" id="pmeta"></span> <a class="meta" href="#volcano-def">What is a volcano plot?</a></div>
       <p class="headline" id="headline"></p>
       <div id="volcano"><div id="status">Loading GTEx data…</div></div>
       <div class="legend">
         <span><i style="background:var(--up)"></i><span id="nup">Expressed more than in under-40s</span></span>
         <span><i style="background:var(--down)"></i><span id="ndown">Expressed less than in under-40s</span></span>
         <span><i style="background:var(--ns)"></i>Not significant</span>
-        <label><input type="checkbox" id="shownews" checked> <i class="ring"></i>Genes in the news feed</label>
+        <label><input type="checkbox" id="shownews" checked> <i class="ring"></i>Genes in the literature list</label>
         <span style="margin-left:auto;font-size:12px">Scroll to zoom · drag to box-zoom · double-click to reset</span>
       </div>
       <div class="note" id="note" hidden></div>
@@ -197,11 +209,11 @@ dl.gloss dd{margin:0}
   </div>
   <div class="side">
     <aside class="card panel" id="panel">
-      <p class="empty"><b>No gene selected.</b><br>Click a dot on the plot, a gene in the lists, or a gene from the research and news feed below. You'll see what it does, its pathways, and its path across all age groups. Keep it selected and move the slider to follow it.</p>
+      <p class="empty"><b>No gene selected.</b><br>Select a point on the plot, a gene in the lists, or an entry in the literature list. The panel shows the gene's function, pathways and results in every age group.</p>
     </aside>
     <section class="card feed" aria-label="Genes in research and news">
-      <div class="feed-head"><h2>Genes in research &amp; news</h2><span class="upd" id="feedupd"></span></div>
-      <p class="intro">Recent brain and ageing papers and news stories that mention a gene in this dataset. Click one to highlight its gene, then move the slider to see how it changes with age.</p>
+      <div class="feed-head"><h2>Recent literature and news</h2><span class="upd" id="feedupd"></span></div>
+      <p class="intro">Recent publications and news reports on brain ageing and neurodegeneration that mention a gene in this dataset. Select an entry to highlight the gene, then use the slider to compare age groups.</p>
       <div class="filters" id="feedfilters"><button data-f="all" class="on">All</button><button data-f="news">News</button><button data-f="paper">Papers</button></div>
       <div class="feed-list" id="feed"><p class="empty">Loading…</p></div>
     </section>
@@ -209,7 +221,7 @@ dl.gloss dd{margin:0}
 </div>
 
 <section class="about">
-  <h2>Words used on this page</h2>
+  <h2>Glossary</h2>
   <dl class="gloss">
     <dt id="volcano-def">Volcano plot</dt><dd>A scatter plot of statistical significance (−log10 p-value, vertical) against size of change (log2 fold change, horizontal), one dot per gene. Big, reliable changes end up in the upper-left and upper-right corners.</dd>
     <dt>Gene expression</dt><dd>How active a gene is: how much RNA the cell is making from it. Measured here by RNA sequencing of post-mortem brain tissue.</dd>
@@ -218,12 +230,13 @@ dl.gloss dd{margin:0}
     <dt>Donor</dt><dd>One person who donated tissue after death. Each donor counts once in every comparison.</dd>
     <dt>Young reference (20–39)</dt><dd>All donors aged 20–39 pooled together. GTEx has few young brain donors (about 18 overall), so the reference is a little noisy and the youngest comparisons are the least certain.</dd>
   </dl>
-  <h2>About the data and method</h2>
+  <h2>Data and methods</h2>
   <p><b>Data.</b> Gene-level RNA-seq read counts from the <a href="https://gtexportal.org/" target="_blank" rel="noopener">GTEx project</a> (Analysis v8, public release), with age group, sex and death circumstances from the public donor annotations. GTEx only publishes age in 10-year groups. Most brain donors are aged 50–69.</p>
   <p><b>Method.</b> Genes with at least 1 count per million reads in 20% of samples are kept. Counts are normalised with median-of-ratios size factors and log2-transformed. For each age group, every gene is fitted with a linear model on donors in that group plus the 20–39 reference: <code>expression ~ in_age_group + sex + RIN + ischaemic time + Hardy death scale</code>. The in-age-group coefficient is the log2 fold change. P-values come from its t-statistic and are FDR-corrected. "All brain regions" centres each gene within each region and averages each donor's values across the regions they gave. That shrinks fold changes slightly but gives one value per donor. This is a fast linear-model screen, not a full DESeq2/limma analysis. Age groups can also differ in hidden ways, such as when samples were collected.</p>
-  <p><b>Research &amp; news feed.</b> Rebuilt every day. Papers come from PubMed searches for recent brain-ageing and neurodegeneration studies, and genes are tagged with NCBI's <a href="https://www.ncbi.nlm.nih.gov/research/pubtator3/" target="_blank" rel="noopener">PubTator</a>. News headlines come from Google News and are matched to gene symbols. Matching is automatic, so it can occasionally be wrong. Gene descriptions load live from <a href="https://mygene.info" target="_blank" rel="noopener">MyGene.info</a>.</p>
-  <p>Code: <a href="https://github.com/Jake8823/brain-age-volcano" target="_blank" rel="noopener">github.com/Jake8823/brain-age-volcano</a> · Built by Jake Decker-Evans.</p>
+  <p><b>Literature list.</b> Rebuilt every day. Papers come from PubMed searches for recent brain-ageing and neurodegeneration studies, and genes are tagged with NCBI's <a href="https://www.ncbi.nlm.nih.gov/research/pubtator3/" target="_blank" rel="noopener">PubTator</a>. News headlines come from Google News and are matched to gene symbols. Matching is automatic, so it can occasionally be wrong. Gene descriptions load live from <a href="https://mygene.info" target="_blank" rel="noopener">MyGene.info</a>.</p>
+  <p>Source code: <a href="https://github.com/Jake8823/brain-age-volcano" target="_blank" rel="noopener">github.com/Jake8823/brain-age-volcano</a>.</p>
 </section>
+<footer class="foot">© 2026 Jake Decker-Evans · <a href="https://github.com/Jake8823" target="_blank" rel="noopener" style="color:inherit">github.com/Jake8823</a></footer>
 </div>
 
 <script>
@@ -238,7 +251,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 
 function setupGuide(){
   const g=$('#guide'), b=$('#helpbtn');
-  const show=v=>{ g.hidden=!v; b.setAttribute('aria-expanded', v); b.textContent = v ? 'Hide guide' : 'How to read this'; };
+  const show=v=>{ g.hidden=!v; b.setAttribute('aria-expanded', v); b.textContent = v ? 'Hide guide' : 'How to read this figure'; };
   show(store.get('guideSeen')!=='1');
   $('#guideclose').onclick=()=>{ store.set('guideSeen','1'); show(false); };
   b.onclick=()=>show(g.hidden);
@@ -307,7 +320,7 @@ async function pickFromFeed(item, sym){
   state.feedSel=item; renderFeed();
   let i = state.symIdx.get(sym.toUpperCase());
   if(i==null && state.region!=='all_brain'){ $('#region').value='all_brain'; await loadRegion('all_brain', false); i=state.symIdx.get(sym.toUpperCase()); }
-  if(i==null){ $('#panel').innerHTML=`<p class="empty"><b>${esc(sym)}</b> isn't expressed highly enough in brain tissue to be tested here, so it has no dot on the plot.</p>`; return; }
+  if(i==null){ $('#panel').innerHTML=`<p class="empty"><b>${esc(sym)}</b> is not expressed highly enough in brain tissue to be tested here, so it has no dot on the plot.</p>`; return; }
   selectGene(i, true);
   if(window.innerWidth>=1020) $('#volcano').scrollIntoView({behavior:'smooth',block:'center'});
 }
@@ -334,7 +347,7 @@ async function loadRegion(key, keepGene, geneSym){
   const sym = geneSym || (keepGene ? prevSym : null);
   state.gene = sym && state.symIdx.has(sym.toUpperCase()) ? state.symIdx.get(sym.toUpperCase()) : null;
   draw(); renderFeed();
-  if(state.gene!=null) renderPanel(); else if(keepGene && prevSym) $('#panel').innerHTML=`<p class="empty">${esc(prevSym)} isn't expressed highly enough in this region to be tested.</p>`;
+  if(state.gene!=null) renderPanel(); else if(keepGene && prevSym) $('#panel').innerHTML=`<p class="empty">${esc(prevSym)} is not expressed highly enough in this region to be tested.</p>`;
 }
 
 function classify(fc, q, fdr, lfc){
@@ -371,12 +384,12 @@ function draw(){
   $('#ndown').textContent=`Expressed less than in under-40s (${downs.length.toLocaleString()})`;
   $('#headline').innerHTML = (ups.length||downs.length)
     ? `In ${label}-year-olds, <span class="up-t">${ups.length.toLocaleString()} genes are expressed more</span> and <span class="down-t">${downs.length.toLocaleString()} less</span> than in 20–39-year-olds.`
-    : `In ${label}-year-olds, no genes pass this significance level against 20–39-year-olds.`;
+    : `In ${label}-year-olds, no genes pass this significance threshold relative to 20–39-year-olds.`;
   chips('#topup', ups.slice(0,24)); chips('#topdown', downs.slice(0,24));
   const note=$('#note');
   if(!ups.length && !downs.length){
     note.hidden=false;
-    note.innerHTML=`Only ${d.n[a]} donors aged ${label} and ${d.n_base} aged 20–39 are in this comparison, so small changes can't be told apart from chance. Grey dots further from the centre still hint at a direction. Try the <b>Exploratory</b> significance level, a different age group, or <b>All brain regions</b>.`;
+    note.innerHTML=`Only ${d.n[a]} donors aged ${label} and ${d.n_base} aged 20–39 are in this comparison, so small changes cannot be told apart from chance. Grey dots further from the centre still hint at a direction. Try the <b>Exploratory</b> significance level, a different age group, or <b>All brain regions</b>.`;
   } else note.hidden=true;
 
   const hov = d.genes; const T=c=>c.map(i=>`<b>${hov[i]}</b><br>Expression ${ratio(fc[i])} than in under-40s<br>FDR ${fmtP(nlq[i])}${state.newsSet.has(hov[i].toUpperCase())?'<br><i>In the news feed</i>':''}`);
@@ -518,7 +531,7 @@ async function loadInfo(sym, ens){
     return `<ul class="terms">${items.slice(0,n).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`+(items.length>n?`<details class="more"><summary>${items.length-n} more</summary><ul class="terms">${items.slice(n).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`:''); };
   if(info.name) $('#gname').innerHTML=`${esc(info.name)}<br><span style="font-size:12px">${ens}${info.genomic_pos&&!Array.isArray(info.genomic_pos)?` · chr${esc(info.genomic_pos.chr)}`:''}${info.type_of_gene?` · ${esc(info.type_of_gene)}`:''}</span>`;
   const aliases=arr(info.alias).slice(0,8);
-  $('#ginfo').innerHTML = info._err ? '<h3>What it does</h3><p class="empty">Couldn\'t reach MyGene.info. Use the links below.</p>' :
+  $('#ginfo').innerHTML = info._err ? '<h3>What it does</h3><p class="empty">Could not reach MyGene.info. Use the links below.</p>' :
     `<h3>What it does</h3><p class="summary">${info.summary?esc(info.summary):'No NCBI summary for this gene. The Gene Ontology terms and pathways below describe what it is linked to.'}</p>
      ${aliases.length?`<div>${aliases.map(a=>`<span class="tag">${esc(a)}</span>`).join('')}</div>`:''}
      <h3>Pathways (${pw.length})</h3>${list(pw,8)}
