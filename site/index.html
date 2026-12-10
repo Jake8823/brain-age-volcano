@@ -363,6 +363,7 @@ function draw(){
     if(k===1) ups.push(i); else if(k===-1) downs.push(i);
   }
   ups.sort((x,y)=>nlp[y]-nlp[x]); downs.sort((x,y)=>nlp[y]-nlp[x]);
+  const colOf=i=>{ const k=classify(fc[i], nlq[i], fdr, lfc); return k>0?css('--up'):k<0?css('--down'):css('--ns'); };
   $('#nup').textContent=`Higher than in under-40s (${ups.length.toLocaleString()})`;
   $('#ndown').textContent=`Lower than in under-40s (${downs.length.toLocaleString()})`;
   $('#headline').innerHTML = (ups.length||downs.length)
@@ -382,8 +383,9 @@ function draw(){
   // genes in the news
   if($('#shownews').checked && state.newsSet.size){
     const ni=[...state.newsSet].map(s=>state.symIdx.get(s)).filter(i=>i!=null && fc[i]!=null && nlp[i]!=null);
-    if(ni.length) traces.push({type:'scatter',mode:'markers',name:'In the news',x:ni.map(i=>fc[i]),y:ni.map(i=>nlp[i]),customdata:ni,text:T(ni),
-      hovertemplate:'%{text}<extra></extra>',marker:{size:12,color:'rgba(0,0,0,0)',line:{width:2,color:css('--news')}}});
+    // solid dots in their own significance colour, with a news-colour ring, drawn after the base dots so they sit on top
+    if(ni.length) traces.push({type:'scattergl',mode:'markers',name:'In the news',x:ni.map(i=>fc[i]),y:ni.map(i=>nlp[i]),customdata:ni,text:T(ni),
+      hovertemplate:'%{text}<extra></extra>',marker:{size:12,color:ni.map(colOf),opacity:1,line:{width:2.5,color:css('--news')}}});
   }
   const ann=[];
   [...ups.slice(0,5),...downs.slice(0,5)].forEach(i=>ann.push({x:fc[i],y:nlp[i],text:d.genes[i],showarrow:false,yshift:10,font:{size:11,color:css('--text-2')}}));
@@ -395,12 +397,15 @@ function draw(){
     const i=state.gene;
     const px=[], py=[], pt=[];
     d.ages.forEach((ag,k)=>{ if(d.fc[k]&&d.fc[k][i]!=null){ px.push(d.fc[k][i]); py.push(d.nlp[k][i]); pt.push(ag); } });
-    if(px.length>1) traces.push({type:'scatter',mode:'lines+markers+text',x:px,y:py,text:pt,textposition:'bottom center',
+    if(px.length>1) traces.push({type:'scattergl',mode:'lines+markers+text',x:px,y:py,text:pt,textposition:'bottom center',
       textfont:{size:10,color:css('--text-2')},hoverinfo:'skip',line:{width:1.5,dash:'dot',color:css('--hl')},
       marker:{size:6,color:css('--surface'),line:{width:1.5,color:css('--hl')}},name:'Path across ages'});
-    if(fc[i]!=null) traces.push({type:'scatter',mode:'markers+text',x:[fc[i]],y:[nlp[i]],text:[d.genes[i]],textposition:'top center',
-      textfont:{size:14,color:css('--hl')},customdata:[i],hovertemplate:T([i])[0]+'<extra></extra>',
-      marker:{size:16,color:'rgba(0,0,0,0)',line:{width:3,color:css('--hl')}},name:'Selected'});
+    if(fc[i]!=null){
+      traces.push({type:'scattergl',mode:'markers',x:[fc[i]],y:[nlp[i]],customdata:[i],text:T([i]),hovertemplate:'%{text}<extra></extra>',
+        marker:{size:18,color:colOf(i),opacity:1,line:{width:3.5,color:css('--hl')}},name:'Selected'});
+      ann.push({x:fc[i],y:nlp[i],text:`<b>${d.genes[i]}</b>`,showarrow:true,arrowhead:0,arrowwidth:1.5,arrowcolor:css('--hl'),ax:0,ay:-30,
+        bgcolor:css('--surface'),bordercolor:css('--hl'),borderwidth:1,borderpad:3,font:{size:13,color:css('--hl')}});
+    }
   }
   const layout={
     uirevision: state.region+'-'+state.rev,
