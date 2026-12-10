@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thalassaemia, one mutation at a time · jakede.net</title>
-<meta name="description" content="Explore every ClinVar variant in the haemoglobin genes HBB, HBA1 and HBA2: where it sits in the gene, where it lands on the 3D haemoglobin structure, and how it causes thalassaemia.">
+<title>Thalassaemia variants in the globin genes · Jake Decker-Evans</title>
+<meta name="description" content="Interactive annotation of ClinVar variants in HBB, HBA1 and HBA2, shown on the gene structure and on the crystal structure of human haemoglobin, with descriptions of the molecular mechanisms of thalassaemia.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: clinical-scientific, precise, calm, one confident colour.
    IDEA: a genetics lab report crossed with a molecular atlas: the gene drawn like a clinical gene diagram, the protein as the specimen.
@@ -15,7 +15,7 @@
    LAYOUT: title band, then viewer + report side by side, gene map full width, table, explainer, sources. */
 :root{
   --bg:#ffffff;--bg2:#f7f3f3;--line:#eadede;--ink:#1b1214;--ink2:#5d4f52;--ink3:#8d7f82;
-  --haem:#b3122e;--haem2:#7d0b1f;--plum:#4a2340;--alpha:#d9768a;--beta:#b3122e;--muted:#cfc6c7;
+  --haem:#8c1c2f;--haem2:#6d1222;--plum:#4a2340;--alpha:#d9768a;--beta:#b3122e;--muted:#cfc6c7;
   --g-prom:#0f9d8a;--g-spl:#7b3fe4;--g-cod:#c99400;--g-non:#d62839;--g-fs:#f08a24;--g-mis:#2d6cdf;--g-oth:#9a9a9a;
 }
 @media (prefers-color-scheme:dark){:root{
@@ -26,7 +26,16 @@
 html{scroll-padding-top:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 a{color:var(--haem)}
-h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.01em}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.005em}
+/* shared site header (same on every page) */
+.site{display:flex;justify-content:space-between;align-items:baseline;gap:10px 24px;flex-wrap:wrap;padding:18px 0;border-bottom:1px solid var(--sline,#e4e2de)}
+.site .name{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:18px;color:inherit;text-decoration:none}
+.site nav{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:14px}
+.site nav a{color:inherit;opacity:.72;text-decoration:none}.site nav a:hover{opacity:1;text-decoration:underline}
+.site nav a[aria-current]{opacity:1;font-weight:600}
+.foot{border-top:1px solid var(--sline,#e4e2de);margin-top:40px;padding:20px 0 36px;font-size:14px;opacity:.7}
+@media (prefers-color-scheme:dark){:root{--sline:#2e2e2e}}
+
 .wrap{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px)}
 button,select,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -37,25 +46,25 @@ button,select,input{font:inherit;color:inherit}
 <style>
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 0;font-size:14px;border-bottom:1px solid var(--line)}
 .top a{color:var(--ink2);text-decoration:none}.top a:hover{color:var(--haem)}
-.top b{font-family:Sora;color:var(--ink)}
+.top b{font-family:"Source Serif 4",Georgia,serif;color:var(--ink)}
 .hero{padding:30px 0 10px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:30px;align-items:end}
-.hero h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0;text-wrap:balance}
+.hero h1{font-size:clamp(30px,4vw,42px);line-height:1.12;margin:0;text-wrap:balance}
 .hero h1 span{color:var(--haem)}
 .hero p{margin:12px 0 0;color:var(--ink2);max-width:62ch}
 .genes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .genes button{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px;cursor:pointer;text-align:left;min-height:44px}
-.genes button b{display:block;font-family:Sora;font-size:17px}
+.genes button b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:17px}
 .genes button small{color:var(--ink3);font-size:13px}
 .genes button[aria-pressed=true]{border-color:var(--haem);background:var(--haem);color:#fff}
 .genes button[aria-pressed=true] small{color:#ffe3e7}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.genes{justify-content:flex-start}}
 </style>
 <div class="wrap">
-  <nav class="top"><a href="/"><b>Jake Decker-Evans</b> · Projects</a><a href="#about">About the data</a></nav>
+  <header class="site"><a class="name" href="/">Jake Decker-Evans</a><nav aria-label="Site"><a href="/">Home</a><a href="/thalassaemia/" aria-current="page">Thalassaemia variants</a><a href="/brain-ageing/">Brain gene expression</a><a href="https://github.com/Jake8823" target="_blank" rel="noopener">GitHub</a></nav></header>
   <header class="hero">
     <div>
-      <h1>Thalassaemia, <span>one mutation at a time</span></h1>
-      <p>Thalassaemia happens when a mutation means too little of one haemoglobin chain is made. Pick a gene, then click any mutation on the gene map or the table. You'll see where it sits in the gene, where it lands on the 3D protein, and how it causes disease. The data is every ClinVar record for the three globin genes.</p>
+      <h1>Thalassaemia variants in the globin genes</h1>
+      <p>The thalassaemias are inherited disorders in which one of the globin chains of haemoglobin is under-produced. This page annotates every ClinVar variant in <i>HBB</i> (β-globin), <i>HBA2</i> and <i>HBA1</i> (α-globin). Variants are shown on the gene structure and, where they alter the protein sequence, on the crystal structure of human deoxyhaemoglobin. Select a gene, then select a variant on the gene map or in the table.</p>
     </div>
     <div class="genes" id="genes" role="group" aria-label="Gene"></div>
   </header>
@@ -87,16 +96,15 @@ button,select,input{font:inherit;color:inherit}
 </style>
 <div class="wrap">
   <section class="stage">
-    <div class="mol" aria-label="3D structure of haemoglobin">
+    <div class="mol" aria-label="Three-dimensional structure of haemoglobin">
       <div id="viewer"></div>
       <div class="loading" id="molload">Loading the haemoglobin structure…</div>
       <div class="tools"><button id="resetview">Reset view</button><button id="spin" aria-pressed="false">Rotate</button></div>
       <div class="key" id="molkey"></div>
     </div>
     <aside class="report" id="report" aria-live="polite">
-      <p class="kicker">No mutation selected</p>
-      <h2>Pick a mutation</h2>
-      <p class="empty">Click a coloured mark on the gene map below, or a row in the table. Famous examples to try:</p>
+      <h2>No variant selected</h2>
+      <p class="empty">Select a variant on the gene map or in the table below. Well-characterised alleles:</p>
       <div class="multi" id="starters"></div>
     </aside>
   </section>
@@ -120,7 +128,7 @@ button,select,input{font:inherit;color:inherit}
 </style>
 <div class="wrap">
   <section class="mapband">
-    <div class="maphead"><h2 id="maptitle">Gene map</h2><p>Each dot is one variant, placed where it falls in the gene. Introns and the promoter are drawn compressed.</p></div>
+    <div class="maphead"><h2 id="maptitle">Gene map</h2><p>Each point represents one variant at its position in the gene. Introns and the promoter are not drawn to scale.</p></div>
     <div class="mapscroll"><svg id="map" role="img" aria-label="Gene map of variants"></svg></div>
     <div class="legend" id="legend"></div>
   </section>
@@ -148,7 +156,7 @@ td .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right
 <div class="wrap">
   <section class="tbl">
     <div class="tblhead">
-      <h2>All variants</h2>
+      <h2>Variant table</h2>
       <div class="filters">
         <label>Search<input id="q" type="search" placeholder="e.g. HbE, IVS-I-110, codon 39, E6V" autocomplete="off"></label>
         <label>Classification<select id="fcls">
@@ -180,42 +188,42 @@ td .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right
 </style>
 <section class="explain">
   <div class="wrap">
-    <h2>Why too little of one chain causes disease</h2>
-    <p class="lede">Adult haemoglobin (HbA) is a tetramer of two α-chains and two β-chains, each holding a haem group that carries one O<sub>2</sub>. Thalassaemia is a disease of <b>imbalance</b>: when one chain is under-produced, the other has no partner.</p>
+    <h2>Background: globin chain imbalance</h2>
+    <p class="lede">Adult haemoglobin (HbA, α<sub>2</sub>β<sub>2</sub>) is a tetramer of two α-globin and two β-globin chains, each binding a haem group that carries one molecule of O<sub>2</sub>. In thalassaemia, reduced synthesis of one chain leaves an excess of the other, and much of the pathology follows from that imbalance.</p>
     <div class="ex">
       <article>
-        <h3>β-thalassaemia: too little β</h3>
+        <h3>β-thalassaemia</h3>
         <svg viewBox="0 0 300 120" aria-label="Free alpha chains precipitating">
           <g><circle cx="40" cy="45" r="16" fill="var(--alpha)"/><circle cx="72" cy="45" r="16" fill="var(--beta)"/><circle cx="40" cy="77" r="16" fill="var(--beta)"/><circle cx="72" cy="77" r="16" fill="var(--alpha)"/><text x="56" y="112" text-anchor="middle" font-size="11" fill="currentColor">α2β2 (HbA)</text></g>
           <g><circle cx="160" cy="40" r="13" fill="var(--alpha)"/><circle cx="185" cy="58" r="13" fill="var(--alpha)"/><circle cx="165" cy="76" r="13" fill="var(--alpha)"/><circle cx="193" cy="88" r="13" fill="var(--alpha)" opacity=".7"/><text x="178" y="112" text-anchor="middle" font-size="11" fill="currentColor">spare α chains</text></g>
           <g><rect x="232" y="48" width="52" height="34" rx="10" fill="var(--plum)" opacity=".85"/><text x="258" y="112" text-anchor="middle" font-size="11" fill="currentColor">precipitate</text></g>
         </svg>
-        <p>Unpaired α-chains can't form tetramers. They clump inside developing red cells, damaging membranes and killing the cells in the bone marrow (ineffective erythropoiesis).</p>
-        <p>Alleles making no β-chain are called <b>β0</b>; those making a reduced amount are <b>β+</b>. Two severe alleles cause <b>β-thalassaemia major</b> (transfusion-dependent). One causes <b>trait</b>: mild microcytosis, usually symptomless.</p>
+        <p>Excess α-chains cannot form stable tetramers. They precipitate within erythroid precursors, damaging cell membranes and causing premature cell death in the bone marrow (ineffective erythropoiesis), together with haemolysis of circulating red cells.</p>
+        <p>Alleles producing no β-globin are termed <b>β<sup>0</sup></b>; those producing a reduced amount are <b>β<sup>+</sup></b>. Inheritance of two severe alleles typically causes <b>β-thalassaemia major</b>, which requires regular transfusion. A single affected allele causes <b>β-thalassaemia trait</b>, usually with mild microcytic anaemia and no symptoms.</p>
       </article>
       <article>
-        <h3>α-thalassaemia: too little α</h3>
-        <p>You have <b>four</b> α-globin genes: HBA1 and HBA2 on each chromosome 16. Most α-thalassaemia comes from <b>deleting</b> whole genes, so severity tracks how many still work:</p>
+        <h3>α-thalassaemia</h3>
+        <p>There are <b>four</b> α-globin genes, <i>HBA1</i> and <i>HBA2</i> on each copy of chromosome 16. Most α-thalassaemia results from <b>deletion</b> of whole genes, and severity broadly reflects the number of functional genes remaining:</p>
         <table class="ladder">
           <tr><td>αα/αα</td><td>4 genes: normal</td></tr>
           <tr><td>−α/αα</td><td>3: silent carrier</td></tr>
           <tr><td>−−/αα or −α/−α</td><td>2: α-thalassaemia trait (mild)</td></tr>
-          <tr><td>−−/−α</td><td>1: HbH disease. Spare β-chains form β4 tetramers</td></tr>
-          <tr><td>−−/−−</td><td>0: Hb Bart's (γ4) hydrops fetalis, usually fatal before birth</td></tr>
+          <tr><td>−−/−α</td><td>1: HbH disease; excess β-chains form β<sub>4</sub> tetramers (HbH)</td></tr>
+          <tr><td>−−/−−</td><td>0: Hb Bart's hydrops fetalis (γ<sub>4</sub> tetramers); usually fatal in utero without intervention</td></tr>
         </table>
-        <p>Point mutations ("non-deletion" alleles, like Hb Constant Spring) are often more severe than deletions, because HBA2 normally makes about 2–3 times more α-chain than HBA1.</p>
+        <p>Non-deletional alleles (point mutations such as Hb Constant Spring) are often more severe than single-gene deletions, partly because <i>HBA2</i> normally contributes two to three times more α-globin than <i>HBA1</i>.</p>
       </article>
       <article>
-        <h3>How a mutation cuts output</h3>
-        <p>Most thalassaemia mutations don't change the protein. They stop it being made:</p>
+        <h3>Mechanisms of reduced globin synthesis</h3>
+        <p>Many thalassaemia alleles do not alter the amino-acid sequence. Instead, they reduce how much globin is produced:</p>
         <ul style="padding-left:18px;color:var(--ink2);font-size:15px;margin:6px 0">
-          <li><b style="color:var(--g-prom)">Promoter / UTR</b>: less transcription or poorer mRNA processing.</li>
-          <li><b style="color:var(--g-spl)">Splicing</b>: introns aren't removed correctly, so mRNA keeps junk or loses exons.</li>
-          <li><b style="color:var(--g-non)">Nonsense</b> and <b style="color:var(--g-fs)">frameshift</b>: premature stop codon, and the mRNA is destroyed by nonsense-mediated decay.</li>
-          <li><b style="color:var(--g-cod)">Start / stop codon</b>: translation can't start, or runs on.</li>
-          <li><b style="color:var(--g-mis)">Missense</b>: the chain is made but unstable, so it's destroyed or precipitates.</li>
+          <li><b style="color:var(--g-prom)">Promoter / UTR</b>: reduced transcription or impaired mRNA processing.</li>
+          <li><b style="color:var(--g-spl)">Splicing</b>: abnormal splicing that retains intronic sequence or omits exonic sequence.</li>
+          <li><b style="color:var(--g-non)">Nonsense</b> and <b style="color:var(--g-fs)">frameshift</b>: a premature termination codon, usually leading to mRNA degradation by nonsense-mediated decay.</li>
+          <li><b style="color:var(--g-cod)">Start / stop codon</b>: failure of translation initiation, or read-through of the normal stop codon.</li>
+          <li><b style="color:var(--g-mis)">Missense</b>: synthesis of an unstable chain that is degraded or precipitates.</li>
         </ul>
-        <p>That's why the gene map matters as much as the 3D structure: most dots never touch the protein at all.</p>
+        <p>For this reason, many pathogenic variants appear only on the gene map and have no position on the protein structure.</p>
       </article>
     </div>
   </div>
@@ -223,12 +231,13 @@ td .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right
 
 <div class="wrap">
   <section class="about" id="about">
-    <h2>About the data</h2>
-    <p><b>Variants</b> are every ClinVar record for <i>HBB</i> (NM_000518.5), <i>HBA2</i> (NM_000517.6) and <i>HBA1</i> (NM_000558.5), downloaded through NCBI E-utilities when the site was last built (<span id="upd">–</span>). Classifications are ClinVar's aggregate interpretations; stars show its review status (0–4). Large deletions spanning several genes can't be placed on the gene map and are counted separately. That matters most for α-thalassaemia, where deletions are the main cause.</p>
+    <h2>Data and methods</h2>
+    <p><b>Variants</b> are every ClinVar record for <i>HBB</i> (NM_000518.5), <i>HBA2</i> (NM_000517.6) and <i>HBA1</i> (NM_000558.5), downloaded through NCBI E-utilities when the site was last built (<span id="upd">–</span>). Classifications are ClinVar's aggregate interpretations; stars show its review status (0–4). Large deletions spanning several genes cannot be placed on the gene map and are counted separately. That matters most for α-thalassaemia, where deletions are the main cause.</p>
     <p><b>Numbering.</b> DNA and protein changes use HGVS names on the RefSeq transcript. The traditional haemoglobin numbering, used in the literature and this page's headlines, skips the initial methionine, so β6 (the HbS site) is HGVS p.Glu7. Classic names like "IVS-I-110" count bases into intron I.</p>
     <p><b>Structure.</b> PDB <a href="https://www.rcsb.org/structure/2HHB" target="_blank" rel="noopener">2HHB</a>: human deoxyhaemoglobin at 1.74 Å (Fermi et al., 1984). Helix positions (e.g. F8) come from the file's helix records. Haem contacts and interfaces use a 4 Å cut-off, and solvent exposure is calculated with the Shrake–Rupley method. The structure is the deoxy (T) state, so oxy-state contacts can differ.</p>
-    <p>Notes on famous alleles summarise standard textbook and review knowledge. This is an educational tool, not for clinical use. Code: <a href="https://github.com/Jake8823/brain-age-volcano" target="_blank" rel="noopener">GitHub</a>.</p>
+    <p>Notes on well-characterised alleles summarise standard textbook and review knowledge. This page is intended for education and is not for clinical use. Source code: <a href="https://github.com/Jake8823/brain-age-volcano" target="_blank" rel="noopener">GitHub</a>.</p>
   </section>
+  <footer class="foot">© 2026 Jake Decker-Evans · <a href="https://github.com/Jake8823" target="_blank" rel="noopener" style="color:inherit">github.com/Jake8823</a></footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/3dmol@2.5.5/build/3Dmol-min.js"></script>
@@ -288,7 +297,7 @@ function setGene(k,selId){
   S.gene=k; S.sel=null; S.limit=60;
   document.querySelectorAll('#genes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k));
   const g=S.data.genes[k];
-  $('#maptitle').textContent=`${k} gene map · ${g.disease}`;
+  $('#maptitle').textContent=`${k}: variant positions`;
   renderLegend(); drawMap(); renderTable(); renderStarters();
   if(selId){ const v=g.variants.find(x=>x.id===selId); if(v) select(v); }
   else { setReport(null); }
@@ -398,7 +407,7 @@ function renderStarters(){
   const ord=ORDER[S.gene]||[]; const rk=v=>{const i=ord.indexOf(v.c); return i<0?99:i;};
   const st=g.variants.filter(v=>v.name).sort((a,b)=>rk(a)-rk(b)).slice(0,6);
   const box=$('#starters'); if(!box) return;
-  box.innerHTML=st.map(v=>`<button data-id="${v.id}"><b>${esc(v.name)}</b> <span style="color:var(--ink3)">${esc(v.c)}</span></button>`).join('')||'<p class="empty">No well-known point mutations listed for this gene. Most α-thalassaemia is caused by deletions.</p>';
+  box.innerHTML=st.map(v=>`<button data-id="${v.id}"><b>${esc(v.name)}</b> <span style="color:var(--ink3)">${esc(v.c)}</span></button>`).join('')||'<p class="empty">No well-characterised point mutations are listed for this gene; most α-thalassaemia is caused by gene deletions.</p>';
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>select(g.variants.find(x=>x.id===+b.dataset.id),true));
 }
 
@@ -409,26 +418,26 @@ function mechanism(v,g){
   const nEx=g.exons.length+1, ex=v.b!=null&&v.b>0?exonOf(g,v.b):null;
   switch(v.cat){
     case 'promoter': return `It lies upstream of the gene in the promoter, where transcription factors and RNA polymerase bind (key elements are the TATA box around −30 and the CACCC boxes around −90). Less mRNA is transcribed, so ${ch} output falls. Promoter alleles are usually ${ap} (reduced, not absent) and often mild.`;
-    case 'utr5': return `It's in the 5′ untranslated region, which is copied into mRNA but not translated. Changes here (including the cap site) can reduce mRNA processing or how well ribosomes start translation. These are usually mild ${ap} alleles.`;
-    case 'utr3': return `It's in the 3′ untranslated region. If it hits the AATAAA polyadenylation signal, the mRNA's tail is added poorly and the message is unstable: typically ${ap}.`;
-    case 'startloss': return `It destroys the ATG start codon, so ribosomes can't begin translating correctly. Essentially no ${ch} is made from this allele (${a0}).`;
+    case 'utr5': return `It is in the 5′ untranslated region, which is copied into mRNA but not translated. Changes here (including the cap site) can reduce mRNA processing or how well ribosomes start translation. These are usually mild ${ap} alleles.`;
+    case 'utr3': return `It is in the 3′ untranslated region. If it hits the AATAAA polyadenylation signal, the mRNA's tail is added poorly and the message is unstable: typically ${ap}.`;
+    case 'startloss': return `It destroys the ATG start codon, so ribosomes cannot begin translating correctly. Essentially no ${ch} is made from this allele (${a0}).`;
     case 'stoploss': return `It destroys the normal stop codon. Ribosomes read on into the 3′UTR and add extra amino acids, and the elongated mRNA is unstable. For α-globin this is the mechanism of Hb Constant Spring, which behaves like α-thalassaemia.`;
     case 'splice': return `It changes the invariant GT (donor) or AG (acceptor) dinucleotide at an intron edge. Normal splicing is abolished, so no correct mRNA is made (${a0}).`;
-    case 'spliceregion': return `It's in the splice-site consensus near an intron edge (positions ±3 to ±10). It weakens recognition of the splice site, so less mRNA is spliced correctly. These are usually ${ap}, and sometimes severe (e.g. IVS-I-5 G>C).`;
-    case 'intronic': return `It's deep inside an intron, away from the normal splice sites. Many such changes create a new "cryptic" splice site, so most transcripts keep intronic sequence and are useless, while some normal splicing survives. These are usually ${ap}, and can be severe (e.g. IVS-I-110, IVS-II-654).`;
+    case 'spliceregion': return `It is in the splice-site consensus near an intron edge (positions ±3 to ±10). It weakens recognition of the splice site, so less mRNA is spliced correctly. These are usually ${ap}, and sometimes severe (e.g. IVS-I-5 G>C).`;
+    case 'intronic': return `It is deep inside an intron, away from the normal splice sites. Many such changes create a new "cryptic" splice site, so most transcripts keep intronic sequence and are useless, while some normal splicing survives. These are usually ${ap}, and can be severe (e.g. IVS-I-110, IVS-II-654).`;
     case 'nonsense': case 'frameshift': {
       const intro=v.cat==='nonsense'?'It turns a codon into a premature stop codon.':'Adding or deleting bases (not a multiple of three) shifts the reading frame, so a premature stop codon appears downstream.';
-      if(ex&&ex<nEx) return `${intro} Because it's in exon ${ex}, not the last exon, the mRNA is recognised and destroyed by nonsense-mediated decay (NMD). No ${ch} is made (${a0}). Carriers usually have only mild trait, because the faulty mRNA never makes a damaging protein.`;
-      return `${intro} It's in the last exon, so the mRNA can escape nonsense-mediated decay and make a truncated, unstable chain. In β-globin, such last-exon mutations cause the rare <i>dominant</i> β-thalassaemia, where one copy is enough to cause disease because the abnormal chains precipitate.`;}
+      if(ex&&ex<nEx) return `${intro} Because it is in exon ${ex}, not the last exon, the mRNA is recognised and destroyed by nonsense-mediated decay (NMD). No ${ch} is made (${a0}). Carriers usually have only mild trait, because the faulty mRNA never makes a damaging protein.`;
+      return `${intro} It is in the last exon, so the mRNA can escape nonsense-mediated decay and make a truncated, unstable chain. In β-globin, such last-exon mutations cause the rare <i>dominant</i> β-thalassaemia, where one copy is enough to cause disease because the abnormal chains precipitate.`;}
     case 'missense': return `It swaps one amino acid in the ${ch} chain. Missense changes cause thalassaemia when the new chain is unstable and destroyed or precipitates. Many others are "haemoglobin variants" that change oxygen affinity or behaviour instead. See the structural context below for this position.`;
     case 'inframe': return `It removes or adds whole codons, so the frame is kept but the chain is shortened or lengthened. In a tightly packed globin fold this often makes an unstable chain.`;
-    case 'synonymous': return `It doesn't change the amino acid. It can still matter if it alters splicing (it could create or damage a splice signal), which is why some are classified pathogenic.`;
-    default: return `ClinVar describes it as ${esc(v.desc||'a variant')}; its exact consequence isn't parsed here.`;
+    case 'synonymous': return `It does not change the amino acid. It can still matter if it alters splicing (it could create or damage a splice signal), which is why some are classified pathogenic.`;
+    default: return `ClinVar describes it as ${esc(v.desc||'a variant')}; its exact consequence is not parsed here.`;
   }
 }
 function structural(v,g){
   if(v.aa==null||!S.st) return '';
-  const r=S.st.residues[g.chain][String(v.aa)]; if(!r) return '<p>This residue isn\'t resolved in the crystal structure.</p>';
+  const r=S.st.residues[g.chain][String(v.aa)]; if(!r) return '<p>This residue is not resolved in the crystal structure.</p>';
   const out=[]; const ch=glyph(g);
   out.push(`<b>${ch}${v.aa} ${AAFULL[v.from]||v.from}</b>${r.h?` sits at helix position <b>${r.h}</b> (residue ${r.h.slice(1)} of the ${r.h[0]} helix)`:' is in a non-helical corner between helices'}.`);
   if(r.sp) out.push(r.sp);
@@ -447,7 +456,7 @@ function structural(v,g){
 }
 function setReport(v){
   const box=$('#report'), g=S.data.genes[S.gene];
-  if(!v){ box.innerHTML=`<p class="kicker">${esc(S.gene)} · ${esc(g.protein)}</p><h2>Pick a mutation</h2><p class="empty">Click a coloured mark on the gene map below, or a row in the table. Famous examples to try:</p><div class="multi" id="starters"></div>`; renderStarters(); return; }
+  if(!v){ box.innerHTML=`<p class="kicker">${esc(S.gene)} · ${esc(g.protein)}</p><h2>No variant selected</h2><p class="empty">Select a variant on the gene map or in the table below. Well-characterised alleles:</p><div class="multi" id="starters"></div>`; renderStarters(); return; }
   const G=GOF[v.cat]||GROUPS[6];
   const prot=v.aa!=null&&v.cat==='missense'?`<p><b>Protein:</b> ${glyph(g)}${v.aa} ${AAFULL[v.from]} → ${AAFULL[v.to]||v.to} <span style="color:var(--ink3)">(traditional numbering; HGVS ${esc(v.p)})</span></p>`:'';
   box.innerHTML=`<p class="kicker">${esc(S.gene)} · ${esc(g.protein)}</p>
@@ -455,11 +464,11 @@ function setReport(v){
     <div class="chips"><span class="chip cls-${v.cls}">${CLSNAME[v.cls]}</span><span class="chip" title="ClinVar review status">${'★'.repeat(v.st)}${'☆'.repeat(4-v.st)}</span><span class="chip" style="border-color:var(${G.col})">${CATNAME[v.cat]}</span></div>
     <div class="hgvs">${esc(S.gene)}:${esc(v.c)}${v.p?` · ${esc(v.p)}`:''}</div>
     ${prot}
-    ${v.note?`<h3>What's known</h3><p>${esc(v.note)}</p>`:''}
-    <h3>How it disrupts ${glyph(g)}-globin</h3><p>${mechanism(v,g)}</p>
-    ${v.aa!=null&&v.cat==='missense'?`<h3>Where it lands on the protein</h3>${structural(v,g)}`:''}
+    ${v.note?`<h3>Notes</h3><p>${esc(v.note)}</p>`:''}
+    <h3>Mechanism</h3><p>${mechanism(v,g)}</p>
+    ${v.aa!=null&&v.cat==='missense'?`<h3>Structural context</h3>${structural(v,g)}`:''}
     ${(v.tr||[]).length?`<h3>Conditions in ClinVar</h3><ul>${v.tr.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-    ${(v.al||[]).length?`<h3>Other names</h3><p>${v.al.map(esc).join(' · ')}</p>`:''}
+    ${(v.al||[]).length?`<h3>Synonyms</h3><p>${v.al.map(esc).join(' · ')}</p>`:''}
     <p style="margin-top:14px"><a href="https://www.ncbi.nlm.nih.gov/clinvar/variation/${v.id}/" target="_blank" rel="noopener">Open in ClinVar ↗</a></p>`;
 }
 function select(v,scroll){
