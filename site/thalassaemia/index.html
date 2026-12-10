@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thalassaemia, one mutation at a time · jakede.net</title>
+<meta name="description" content="Explore every ClinVar variant in the haemoglobin genes HBB, HBA1 and HBA2: where it sits in the gene, where it lands on the 3D haemoglobin structure, and how it causes thalassaemia.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical-scientific, precise, calm, one confident colour.
+   IDEA: a genetics lab report crossed with a molecular atlas: the gene drawn like a clinical gene diagram, the protein as the specimen.
+   PICTURE: the haemoglobin tetramer in 3D, haem in place, with the selected mutation lit up; the gene map beneath.
+   COLOUR+TYPE: blood/haem red leads on white (deep night red-black in dark); plum support; mutation-type colours only on marks. Sora headings, Inter text.
+   LAYOUT: title band, then viewer + report side by side, gene map full width, table, explainer, sources. */
+:root{
+  --bg:#ffffff;--bg2:#f7f3f3;--line:#eadede;--ink:#1b1214;--ink2:#5d4f52;--ink3:#8d7f82;
+  --haem:#b3122e;--haem2:#7d0b1f;--plum:#4a2340;--alpha:#d9768a;--beta:#b3122e;--muted:#cfc6c7;
+  --g-prom:#0f9d8a;--g-spl:#7b3fe4;--g-cod:#c99400;--g-non:#d62839;--g-fs:#f08a24;--g-mis:#2d6cdf;--g-oth:#9a9a9a;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#150d0f;--bg2:#1f1517;--line:#3a2b2e;--ink:#f4ecec;--ink2:#c5b6b8;--ink3:#8f7f82;
+  --haem:#ef4c63;--haem2:#ff8fa0;--plum:#e3b6d6;--alpha:#e48fa1;--beta:#ef4c63;--muted:#4c3d40;
+  --g-prom:#22c3ab;--g-spl:#a07cf5;--g-cod:#e7b625;--g-non:#f2566a;--g-fs:#f8a14d;--g-mis:#5b93f2;--g-oth:#8a8a8a;}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--haem)}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.01em}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px)}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.top a{color:var(--ink2);text-decoration:none}.top a:hover{color:var(--haem)}
+.top b{font-family:Sora;color:var(--ink)}
+.hero{padding:30px 0 10px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:30px;align-items:end}
+.hero h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0;text-wrap:balance}
+.hero h1 span{color:var(--haem)}
+.hero p{margin:12px 0 0;color:var(--ink2);max-width:62ch}
+.genes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.genes button{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px;cursor:pointer;text-align:left;min-height:44px}
+.genes button b{display:block;font-family:Sora;font-size:17px}
+.genes button small{color:var(--ink3);font-size:13px}
+.genes button[aria-pressed=true]{border-color:var(--haem);background:var(--haem);color:#fff}
+.genes button[aria-pressed=true] small{color:#ffe3e7}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.genes{justify-content:flex-start}}
+</style>
+<div class="wrap">
+  <nav class="top"><a href="/"><b>Jake Decker-Evans</b> · Projects</a><a href="#about">About the data</a></nav>
+  <header class="hero">
+    <div>
+      <h1>Thalassaemia, <span>one mutation at a time</span></h1>
+      <p>Thalassaemia happens when a mutation means too little of one haemoglobin chain is made. Pick a gene, then click any mutation on the gene map or the table. You'll see where it sits in the gene, where it lands on the 3D protein, and how it causes disease. The data is every ClinVar record for the three globin genes.</p>
+    </div>
+    <div class="genes" id="genes" role="group" aria-label="Gene"></div>
+  </header>
+</div>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:18px 0 8px}
+@media(max-width:960px){.stage{grid-template-columns:1fr}}
+.mol{position:relative;height:clamp(360px,52vw,560px);border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,var(--bg) 0%,var(--bg2) 100%);border:1px solid var(--line)}
+#viewer{position:absolute;inset:0}
+.mol .key{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--ink2);background:color-mix(in srgb,var(--bg) 85%,transparent);padding:6px 10px;border-radius:8px;max-width:calc(100% - 24px)}
+.mol .key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.mol .tools{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.mol .tools button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;min-height:36px}
+.mol .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink3);font-size:14px}
+.report{border:1px solid var(--line);border-radius:16px;padding:20px 22px;background:var(--bg);max-height:clamp(360px,52vw,560px);overflow:auto}
+.report .kicker{font-size:13px;color:var(--ink3)}
+.report h2{font-size:26px;line-height:1.15;margin:4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chip{font-size:12.5px;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.chip.cls-P,.chip.cls-LP{background:var(--haem);border-color:var(--haem);color:#fff}
+.chip.cls-C{border-color:var(--g-cod);color:var(--ink)}
+.hgvs{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);background:var(--bg2);padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}
+.report h3{font-size:14px;margin:16px 0 4px;color:var(--plum)}
+.report p{margin:4px 0;font-size:15px}
+.report ul{margin:4px 0;padding-left:18px;font-size:15px}
+.report .empty{color:var(--ink2)}
+.multi button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer}
+</style>
+<div class="wrap">
+  <section class="stage">
+    <div class="mol" aria-label="3D structure of haemoglobin">
+      <div id="viewer"></div>
+      <div class="loading" id="molload">Loading the haemoglobin structure…</div>
+      <div class="tools"><button id="resetview">Reset view</button><button id="spin" aria-pressed="false">Rotate</button></div>
+      <div class="key" id="molkey"></div>
+    </div>
+    <aside class="report" id="report" aria-live="polite">
+      <p class="kicker">No mutation selected</p>
+      <h2>Pick a mutation</h2>
+      <p class="empty">Click a coloured mark on the gene map below, or a row in the table. Famous examples to try:</p>
+      <div class="multi" id="starters"></div>
+    </aside>
+  </section>
+</div>
+
+<style>
+.mapband{padding:14px 0 8px}
+.maphead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.maphead h2{font-size:20px;margin:0}
+.maphead p{margin:0;color:var(--ink2);font-size:14px}
+.mapscroll{overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+#map{display:block;width:100%;min-width:760px;height:200px}
+#map .lp{cursor:pointer}
+#map .lp:hover{stroke:var(--ink);stroke-width:1.5}
+#map .sel{stroke:var(--ink);stroke-width:2.5}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.legend button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;min-height:34px}
+.legend button i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend button[aria-pressed=false]{opacity:.45}
+.legend button b{font-weight:600;margin-left:4px}
+</style>
+<div class="wrap">
+  <section class="mapband">
+    <div class="maphead"><h2 id="maptitle">Gene map</h2><p>Each dot is one variant, placed where it falls in the gene. Introns and the promoter are drawn compressed.</p></div>
+    <div class="mapscroll"><svg id="map" role="img" aria-label="Gene map of variants"></svg></div>
+    <div class="legend" id="legend"></div>
+  </section>
+</div>
+
+<style>
+.tbl{padding:18px 0}
+.tblhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;justify-content:space-between}
+.tblhead h2{font-size:20px;margin:0}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.filters label{display:flex;flex-direction:column;font-size:12.5px;color:var(--ink2);gap:3px}
+.filters select,.filters input{font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:40px}
+.filters input{width:min(260px,70vw)}
+.counts{font-size:14px;color:var(--ink2);margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--ink2);border-bottom:2px solid var(--line);padding:6px 8px;font-size:13px}
+td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--bg2)}
+tbody tr.on{background:color-mix(in srgb,var(--haem) 10%,transparent)}
+td.m{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;overflow-wrap:anywhere}
+td .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.more{margin:12px 0;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px}
+@media(max-width:700px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--ink3)}.stack td:empty{display:none}}
+</style>
+<div class="wrap">
+  <section class="tbl">
+    <div class="tblhead">
+      <h2>All variants</h2>
+      <div class="filters">
+        <label>Search<input id="q" type="search" placeholder="e.g. HbE, IVS-I-110, codon 39, E6V" autocomplete="off"></label>
+        <label>Classification<select id="fcls">
+          <option value="PLP" selected>Pathogenic + likely pathogenic</option><option value="P">Pathogenic only</option>
+          <option value="C">Conflicting</option><option value="VUS">Uncertain significance</option><option value="B">Benign / likely benign</option><option value="ALL">Everything</option></select></label>
+      </div>
+    </div>
+    <p class="counts" id="counts"></p>
+    <table class="stack"><thead><tr><th>Name</th><th>DNA change</th><th>Protein</th><th>Type</th><th>ClinVar</th><th>Conditions</th></tr></thead><tbody id="rows"></tbody></table>
+    <button class="more" id="more" hidden>Show more</button>
+  </section>
+</div>
+
+<style>
+.explain{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:clamp(28px,4vw,56px) 0;margin-top:20px}
+.explain h2{font-size:clamp(24px,3vw,32px);margin:0 0 6px;line-height:1.1}
+.explain .lede{color:var(--ink2);max-width:70ch;margin:0 0 20px}
+.ex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.ex{grid-template-columns:1fr}}
+.ex article{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px}
+.ex h3{font-size:17px;margin:0 0 6px}
+.ex p{font-size:15px;margin:6px 0;color:var(--ink2)}
+.ex svg{width:100%;height:auto;display:block;margin:6px 0}
+.ladder{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.ladder td{padding:6px 4px;border-bottom:1px solid var(--line);color:var(--ink2)}
+.ladder td:first-child{font-family:ui-monospace,Menlo,monospace;color:var(--ink);white-space:nowrap}
+.about{padding:clamp(28px,4vw,48px) 0 60px;color:var(--ink2);font-size:15px;max-width:900px}
+.about h2{color:var(--ink);font-size:20px}
+</style>
+<section class="explain">
+  <div class="wrap">
+    <h2>Why too little of one chain causes disease</h2>
+    <p class="lede">Adult haemoglobin (HbA) is a tetramer of two α-chains and two β-chains, each holding a haem group that carries one O<sub>2</sub>. Thalassaemia is a disease of <b>imbalance</b>: when one chain is under-produced, the other has no partner.</p>
+    <div class="ex">
+      <article>
+        <h3>β-thalassaemia: too little β</h3>
+        <svg viewBox="0 0 300 120" aria-label="Free alpha chains precipitating">
+          <g><circle cx="40" cy="45" r="16" fill="var(--alpha)"/><circle cx="72" cy="45" r="16" fill="var(--beta)"/><circle cx="40" cy="77" r="16" fill="var(--beta)"/><circle cx="72" cy="77" r="16" fill="var(--alpha)"/><text x="56" y="112" text-anchor="middle" font-size="11" fill="currentColor">α2β2 (HbA)</text></g>
+          <g><circle cx="160" cy="40" r="13" fill="var(--alpha)"/><circle cx="185" cy="58" r="13" fill="var(--alpha)"/><circle cx="165" cy="76" r="13" fill="var(--alpha)"/><circle cx="193" cy="88" r="13" fill="var(--alpha)" opacity=".7"/><text x="178" y="112" text-anchor="middle" font-size="11" fill="currentColor">spare α chains</text></g>
+          <g><rect x="232" y="48" width="52" height="34" rx="10" fill="var(--plum)" opacity=".85"/><text x="258" y="112" text-anchor="middle" font-size="11" fill="currentColor">precipitate</text></g>
+        </svg>
+        <p>Unpaired α-chains can't form tetramers. They clump inside developing red cells, damaging membranes and killing the cells in the bone marrow (ineffective erythropoiesis).</p>
+        <p>Alleles making no β-chain are called <b>β0</b>; those making a reduced amount are <b>β+</b>. Two severe alleles cause <b>β-thalassaemia major</b> (transfusion-dependent). One causes <b>trait</b>: mild microcytosis, usually symptomless.</p>
+      </article>
+      <article>
+        <h3>α-thalassaemia: too little α</h3>
+        <p>You have <b>four</b> α-globin genes: HBA1 and HBA2 on each chromosome 16. Most α-thalassaemia comes from <b>deleting</b> whole genes, so severity tracks how many still work:</p>
+        <table class="ladder">
+          <tr><td>αα/αα</td><td>4 genes: normal</td></tr>
+          <tr><td>−α/αα</td><td>3: silent carrier</td></tr>
+          <tr><td>−−/αα or −α/−α</td><td>2: α-thalassaemia trait (mild)</td></tr>
+          <tr><td>−−/−α</td><td>1: HbH disease. Spare β-chains form β4 tetramers</td></tr>
+          <tr><td>−−/−−</td><td>0: Hb Bart's (γ4) hydrops fetalis, usually fatal before birth</td></tr>
+        </table>
+        <p>Point mutations ("non-deletion" alleles, like Hb Constant Spring) are often more severe than deletions, because HBA2 normally makes about 2–3 times more α-chain than HBA1.</p>
+      </article>
+      <article>
+        <h3>How a mutation cuts output</h3>
+        <p>Most thalassaemia mutations don't change the protein. They stop it being made:</p>
+        <ul style="padding-left:18px;color:var(--ink2);font-size:15px;margin:6px 0">
+          <li><b style="color:var(--g-prom)">Promoter / UTR</b>: less transcription or poorer mRNA processing.</li>
+          <li><b style="color:var(--g-spl)">Splicing</b>: introns aren't removed correctly, so mRNA keeps junk or loses exons.</li>
+          <li><b style="color:var(--g-non)">Nonsense</b> and <b style="color:var(--g-fs)">frameshift</b>: premature stop codon, and the mRNA is destroyed by nonsense-mediated decay.</li>
+          <li><b style="color:var(--g-cod)">Start / stop codon</b>: translation can't start, or runs on.</li>
+          <li><b style="color:var(--g-mis)">Missense</b>: the chain is made but unstable, so it's destroyed or precipitates.</li>
+        </ul>
+        <p>That's why the gene map matters as much as the 3D structure: most dots never touch the protein at all.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="about" id="about">
+    <h2>About the data</h2>
+    <p><b>Variants</b> are every ClinVar record for <i>HBB</i> (NM_000518.5), <i>HBA2</i> (NM_000517.6) and <i>HBA1</i> (NM_000558.5), downloaded through NCBI E-utilities when the site was last built (<span id="upd">–</span>). Classifications are ClinVar's aggregate interpretations; stars show its review status (0–4). Large deletions spanning several genes can't be placed on the gene map and are counted separately. That matters most for α-thalassaemia, where deletions are the main cause.</p>
+    <p><b>Numbering.</b> DNA and protein changes use HGVS names on the RefSeq transcript. The traditional haemoglobin numbering, used in the literature and this page's headlines, skips the initial methionine, so β6 (the HbS site) is HGVS p.Glu7. Classic names like "IVS-I-110" count bases into intron I.</p>
+    <p><b>Structure.</b> PDB <a href="https://www.rcsb.org/structure/2HHB" target="_blank" rel="noopener">2HHB</a>: human deoxyhaemoglobin at 1.74 Å (Fermi et al., 1984). Helix positions (e.g. F8) come from the file's helix records. Haem contacts and interfaces use a 4 Å cut-off, and solvent exposure is calculated with the Shrake–Rupley method. The structure is the deoxy (T) state, so oxy-state contacts can differ.</p>
+    <p>Notes on famous alleles summarise standard textbook and review knowledge. This is an educational tool, not for clinical use. Code: <a href="https://github.com/Jake8823/brain-age-volcano" target="_blank" rel="noopener">GitHub</a>.</p>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/3dmol@2.5.5/build/3Dmol-min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const GROUPS=[
+  {k:'prom',label:'Promoter / UTR',cats:['promoter','utr5','utr3'],col:'--g-prom'},
+  {k:'spl',label:'Splicing',cats:['splice','spliceregion','intronic'],col:'--g-spl'},
+  {k:'cod',label:'Start / stop codon',cats:['startloss','stoploss'],col:'--g-cod'},
+  {k:'non',label:'Nonsense',cats:['nonsense'],col:'--g-non'},
+  {k:'fs',label:'Frameshift',cats:['frameshift'],col:'--g-fs'},
+  {k:'mis',label:'Missense / in-frame',cats:['missense','inframe'],col:'--g-mis'},
+  {k:'oth',label:'Synonymous / other',cats:['synonymous','other'],col:'--g-oth'}];
+const GOF={};GROUPS.forEach(g=>g.cats.forEach(c=>GOF[c]=g));
+const CATNAME={promoter:'Promoter',utr5:"5′ untranslated region",utr3:"3′ untranslated region",splice:'Splice site (±1/2)',spliceregion:'Splice region',intronic:'Deep intronic',startloss:'Start codon lost',stoploss:'Stop codon lost',nonsense:'Nonsense (premature stop)',frameshift:'Frameshift',missense:'Missense',inframe:'In-frame deletion/insertion',synonymous:'Synonymous',other:'Other',large:'Large deletion'};
+const CLSNAME={P:'Pathogenic',LP:'Likely pathogenic',C:'Conflicting',VUS:'Uncertain significance',B:'Benign / likely benign',O:'Other'};
+const AA={Ala:'A',Arg:'R',Asn:'N',Asp:'D',Cys:'C',Gln:'Q',Glu:'E',Gly:'G',His:'H',Ile:'I',Leu:'L',Lys:'K',Met:'M',Phe:'F',Pro:'P',Ser:'S',Thr:'T',Trp:'W',Tyr:'Y',Val:'V'};
+const AAFULL={Ala:'alanine',Arg:'arginine',Asn:'asparagine',Asp:'aspartate',Cys:'cysteine',Gln:'glutamine',Glu:'glutamate',Gly:'glycine',His:'histidine',Ile:'isoleucine',Leu:'leucine',Lys:'lysine',Met:'methionine',Phe:'phenylalanine',Pro:'proline',Ser:'serine',Thr:'threonine',Trp:'tryptophan',Tyr:'tyrosine',Val:'valine',Ter:'stop'};
+const CHG={Asp:-1,Glu:-1,Lys:1,Arg:1};
+const HYD=new Set(['Ala','Val','Leu','Ile','Met','Phe','Trp','Pro','Cys']);
+const S={data:null,st:null,gene:'HBB',sel:null,show:new Set(GROUPS.map(g=>g.k)),limit:60,viewer:null,spin:false};
+
+const glyph=g=>g.chain==='B'?'β':'α';
+function displayName(v,g){
+  if(v.name) return v.name;
+  if(v.cat==='missense'&&v.aa!=null) return `${glyph(g)}${v.aa} ${v.from}→${v.to}`;
+  if(v.aa!=null&&(v.cat==='nonsense')) return `${glyph(g)}${v.aa} ${v.from}→Stop`;
+  const al=(v.al||[]).find(a=>/IVS|codon|CD|Hb |^-?\d/.test(a));
+  return al||v.p||v.c;
+}
+function plp(v){return v.cls==='P'||v.cls==='LP'}
+
+async function init(){
+  const [vr,sr]=await Promise.all([fetch('data/variants.json',{cache:'no-cache'}),fetch('data/structure.json',{cache:'no-cache'})]);
+  S.data=await vr.json(); S.st=await sr.json();
+  $('#upd').textContent=S.data.updated;
+  const gb=$('#genes');
+  Object.entries(S.data.genes).forEach(([k,g])=>{
+    const n=g.variants.filter(plp).length;
+    const b=document.createElement('button'); b.dataset.g=k;
+    b.innerHTML=`<b>${k}</b><small>${esc(g.protein)} · ${n} pathogenic</small>`;
+    b.onclick=()=>setGene(k); gb.appendChild(b);
+  });
+  $('#q').oninput=()=>{S.limit=60;renderTable()};
+  $('#fcls').onchange=()=>{S.limit=60;renderTable();drawMap()};
+  $('#more').onclick=()=>{S.limit+=120;renderTable()};
+  new ResizeObserver(()=>drawMap()).observe($('.mapscroll'));
+  const h=location.hash.slice(1); const m=h.match(/^(HBB|HBA1|HBA2)(?:-(\d+))?$/);
+  setGene(m?m[1]:'HBB', m&&m[2]?+m[2]:null);
+  initMol();
+}
+
+function setGene(k,selId){
+  S.gene=k; S.sel=null; S.limit=60;
+  document.querySelectorAll('#genes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===k));
+  const g=S.data.genes[k];
+  $('#maptitle').textContent=`${k} gene map · ${g.disease}`;
+  renderLegend(); drawMap(); renderTable(); renderStarters();
+  if(selId){ const v=g.variants.find(x=>x.id===selId); if(v) select(v); }
+  else { setReport(null); }
+  styleMol();
+}
+
+function filtered(){
+  const g=S.data.genes[S.gene], f=$('#fcls').value;
+  return g.variants.filter(v=>{
+    if(v.cat==='large') return false;
+    if(f==='PLP'&&!plp(v)) return false; if(f==='P'&&v.cls!=='P') return false;
+    if(['C','VUS','B'].includes(f)&&v.cls!==f) return false;
+    return S.show.has((GOF[v.cat]||GROUPS[6]).k);
+  });
+}
+
+function renderLegend(){
+  const g=S.data.genes[S.gene], f=$('#fcls').value;
+  const all=g.variants.filter(v=>v.cat!=='large'&&plp(v));
+  $('#legend').innerHTML=GROUPS.map(G=>{const n=all.filter(v=>G.cats.includes(v.cat)).length;
+    return `<button data-k="${G.k}" aria-pressed="${S.show.has(G.k)}"><i style="background:var(${G.col})"></i>${G.label}<b>${n}</b></button>`}).join('')
+    + (g.other?`<span class="chip" title="Records not placed on a single transcript, mostly large deletions">+ ${g.other} large deletions / multi-gene records</span>`:'');
+  document.querySelectorAll('#legend button').forEach(b=>b.onclick=()=>{const k=b.dataset.k; S.show.has(k)?S.show.delete(k):S.show.add(k); renderLegend(); drawMap(); renderTable();});
+}
+
+/* ---------- gene map ---------- */
+function layout(W){
+  const g=S.data.genes[S.gene], u5=g.utr5, cds=g.cds;
+  const utr3=Math.max(100,...g.variants.filter(v=>v.cat==='utr3'&&v.o===0).map(v=>v.b-cds));
+  const ex=[]; let s=-u5;
+  (g.exons.length?g.exons:[]).forEach(([a,b])=>{ex.push([s,a]);s=b});
+  ex.push([s,cds+utr3]);
+  const PW=90, IW=74, pad=24;
+  const exLen=ex.reduce((t,[a,b])=>t+(b-a+1),0);
+  const scale=(W-pad*2-PW-IW*(ex.length-1))/exLen;
+  let x=pad+PW; const segs=[];
+  ex.forEach(([a,b],i)=>{const w=(b-a+1)*scale; segs.push({type:'exon',a,b,x0:x,x1:x+w,i}); x+=w; if(i<ex.length-1){segs.push({type:'intron',donor:b,acc:ex[i+1][0],x0:x,x1:x+IW,i}); x+=IW;}});
+  const maxo={}; g.variants.forEach(v=>{if(v.o){const k=v.o>0?'d'+v.b:'a'+v.b; maxo[k]=Math.max(maxo[k]||1,Math.abs(v.o))}});
+  const X=v=>{
+    if(v.b==null) return null;
+    if(v.o){ const s=segs.find(s=>s.type==='intron'&&(v.o>0?s.donor===v.b:s.acc===v.b));
+      if(s){const f=Math.log(1+Math.abs(v.o))/Math.log(1+Math.max(30,maxo[(v.o>0?'d':'a')+v.b]||30)); const half=(s.x1-s.x0)/2;
+        return v.o>0? s.x0+Math.min(f,1)*half*0.96 : s.x1-Math.min(f,1)*half*0.96;} }
+    if(v.b< -u5){ const d=-(v.b+u5); return pad+PW*(1-Math.min(Math.log(1+d)/Math.log(301),1))*0.95; }
+    const s=segs.find(s=>s.type==='exon'&&v.b>=s.a&&v.b<=s.b); if(!s) return null;
+    return s.x0+(v.b-s.a+0.5)*scale;
+  };
+  return {segs,X,pad,PW,scale,u5,cds};
+}
+
+function drawMap(){
+  const svg=$('#map'); if(!S.data) return;
+  const W=Math.max(760,svg.clientWidth||svg.parentNode.clientWidth);
+  const L=layout(W), vs=filtered();
+  const bk=new Map(); vs.forEach(v=>{const x=L.X(v); if(x==null) return; const k=Math.round(x/5)*5; bk.set(k,(bk.get(k)||0)+1);});
+  const tallest=Math.min(18,Math.max(1,...bk.values()));
+  const base=Math.round(26+tallest*8.4+30), H=base+56;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.style.height=H+'px';
+  const ink=css('--ink'), ink3=css('--ink3'), line=css('--line'), haem=css('--haem');
+  let o=`<rect x="${L.pad}" y="${base-6}" width="${L.PW-4}" height="12" rx="3" fill="${line}"/>
+    <text x="${L.pad+L.PW/2}" y="${base+30}" text-anchor="middle" font-size="12" fill="${ink3}">promoter</text>`;
+  L.segs.forEach(s=>{
+    if(s.type==='intron'){ o+=`<line x1="${s.x0}" y1="${base}" x2="${s.x1}" y2="${base}" stroke="${ink3}" stroke-width="2" stroke-dasharray="3 4"/>
+      <text x="${(s.x0+s.x1)/2}" y="${base+30}" text-anchor="middle" font-size="12" fill="${ink3}">intron ${s.i+1}</text>`; return; }
+    const a=Math.max(s.a,1), b=Math.min(s.b,L.cds);
+    const xa=s.x0+(a-s.a)*L.scale, xb=s.x0+(b-s.a+1)*L.scale;
+    o+=`<rect x="${s.x0}" y="${base-8}" width="${s.x1-s.x0}" height="16" rx="3" fill="${line}"/>`;
+    if(b>=a) o+=`<rect x="${xa}" y="${base-13}" width="${xb-xa}" height="26" rx="4" fill="${haem}" opacity=".9"/>`;
+    o+=`<text x="${(s.x0+s.x1)/2}" y="${base+30}" text-anchor="middle" font-size="12" font-weight="600" fill="${ink}">exon ${s.i+1}</text>`;
+  });
+  const first=L.segs[0], last=L.segs[L.segs.length-1];
+  o+=`<text x="${first.x0+2}" y="${base+46}" font-size="11" fill="${ink3}">5′UTR · ATG</text><text x="${last.x1-2}" y="${base+46}" font-size="11" text-anchor="end" fill="${ink3}">stop · 3′UTR</text>`;
+  // lollipops
+  const buckets=new Map();
+  vs.forEach(v=>{const x=L.X(v); if(x==null) return; const k=Math.round(x/5)*5; if(!buckets.has(k)) buckets.set(k,[]); buckets.get(k).push(v);});
+  const R=4.2, MAXN=18;
+  [...buckets.entries()].sort((a,b)=>a[0]-b[0]).forEach(([x,list])=>{
+    list.sort((a,b)=>(b.name?1:0)-(a.name?1:0)||b.st-a.st);
+    const n=Math.min(list.length,MAXN), top=base-26-(n-1)*R*2;
+    o+=`<line x1="${x}" y1="${base-13}" x2="${x}" y2="${top}" stroke="${ink3}" stroke-width="1"/>`;
+    list.slice(0,MAXN).forEach((v,i)=>{const y=base-26-i*R*2; const G=GOF[v.cat]||GROUPS[6];
+      o+=`<circle class="lp${S.sel&&S.sel.id===v.id?' sel':''}" data-id="${v.id}" cx="${x}" cy="${y}" r="${R}" fill="var(${G.col})"><title>${esc(displayName(v,S.data.genes[S.gene]))} · ${esc(v.c)} · ${CLSNAME[v.cls]}</title></circle>`;});
+    if(list.length>MAXN) o+=`<text x="${x}" y="${top-8}" text-anchor="middle" font-size="10" fill="${ink3}">+${list.length-MAXN}</text>`;
+  });
+  svg.innerHTML=o;
+  svg.querySelectorAll('.lp').forEach(c=>c.onclick=()=>{const v=S.data.genes[S.gene].variants.find(x=>x.id===+c.dataset.id); if(v) select(v,true);});
+}
+
+/* ---------- table ---------- */
+function renderTable(){
+  const g=S.data.genes[S.gene]; const q=$('#q').value.trim().toLowerCase();
+  let vs=filtered();
+  if(q) vs=vs.filter(v=>[v.c,v.p,v.name,displayName(v,g),...(v.al||[]),...(v.tr||[]),v.aa!=null?`${glyph(g)}${v.aa}`:'' ,v.aa!=null?`codon ${v.aa}`:''].join(' ').toLowerCase().includes(q.replace(/^cd\s*/,'codon ')) );
+  vs.sort((a,b)=>(b.name?1:0)-(a.name?1:0)||(b.st-a.st)||((a.b??0)-(b.b??0)));
+  $('#counts').textContent=`${vs.length.toLocaleString()} variants match · ${g.variants.length.toLocaleString()} ClinVar records for ${S.gene}`;
+  $('#rows').innerHTML=vs.slice(0,S.limit).map(v=>{const G=GOF[v.cat]||GROUPS[6];
+    return `<tr data-id="${v.id}" class="${S.sel&&S.sel.id===v.id?'on':''}"><td><b>${esc(displayName(v,g))}</b></td><td class="m">${esc(v.c)}</td><td class="m">${esc(v.p||'–')}</td>
+      <td><span class="dot" style="background:var(${G.col})"></span>${CATNAME[v.cat]||v.cat}</td><td>${CLSNAME[v.cls]} ${'★'.repeat(v.st)}</td><td>${esc((v.tr||[]).slice(0,2).join('; '))}</td></tr>`}).join('')
+    || `<tr><td colspan="6" class="empty">No variants match. Try another search or classification.</td></tr>`;
+  $('#more').hidden=vs.length<=S.limit;
+  document.querySelectorAll('#rows tr[data-id]').forEach(r=>r.onclick=()=>{const v=g.variants.find(x=>x.id===+r.dataset.id); select(v,true);});
+}
+
+function renderStarters(){
+  const g=S.data.genes[S.gene];
+  const st=g.variants.filter(v=>v.name).slice(0,6);
+  const box=$('#starters'); if(!box) return;
+  box.innerHTML=st.map(v=>`<button data-id="${v.id}"><b>${esc(v.name)}</b> <span style="color:var(--ink3)">${esc(v.c)}</span></button>`).join('')||'<p class="empty">No well-known point mutations listed for this gene. Most α-thalassaemia is caused by deletions.</p>';
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>select(g.variants.find(x=>x.id===+b.dataset.id),true));
+}
+
+/* ---------- report ---------- */
+function exonOf(g,b){ let i=1; for(const [d] of g.exons){ if(b>d) i++; } return i; }
+function mechanism(v,g){
+  const ch=glyph(g)+'-globin', a0=glyph(g)+'0', ap=glyph(g)+'+';
+  const nEx=g.exons.length+1, ex=v.b!=null&&v.b>0?exonOf(g,v.b):null;
+  switch(v.cat){
+    case 'promoter': return `It lies upstream of the gene in the promoter, where transcription factors and RNA polymerase bind (key elements are the TATA box around −30 and the CACCC boxes around −90). Less mRNA is transcribed, so ${ch} output falls. Promoter alleles are usually ${ap} (reduced, not absent) and often mild.`;
+    case 'utr5': return `It's in the 5′ untranslated region, which is copied into mRNA but not translated. Changes here (including the cap site) can reduce mRNA processing or how well ribosomes start translation. These are usually mild ${ap} alleles.`;
+    case 'utr3': return `It's in the 3′ untranslated region. If it hits the AATAAA polyadenylation signal, the mRNA's tail is added poorly and the message is unstable: typically ${ap}.`;
+    case 'startloss': return `It destroys the ATG start codon, so ribosomes can't begin translating correctly. Essentially no ${ch} is made from this allele (${a0}).`;
+    case 'stoploss': return `It destroys the normal stop codon. Ribosomes read on into the 3′UTR and add extra amino acids, and the elongated mRNA is unstable. For α-globin this is the mechanism of Hb Constant Spring, which behaves like α-thalassaemia.`;
+    case 'splice': return `It changes the invariant GT (donor) or AG (acceptor) dinucleotide at an intron edge. Normal splicing is abolished, so no correct mRNA is made (${a0}).`;
+    case 'spliceregion': return `It's in the splice-site consensus near an intron edge (positions ±3 to ±10). It weakens recognition of the splice site, so less mRNA is spliced correctly. These are usually ${ap}, and sometimes severe (e.g. IVS-I-5 G>C).`;
+    case 'intronic': return `It's deep inside an intron, away from the normal splice sites. Many such changes create a new "cryptic" splice site, so most transcripts keep intronic sequence and are useless, while some normal splicing survives. These are usually ${ap}, and can be severe (e.g. IVS-I-110, IVS-II-654).`;
+    case 'nonsense': case 'frameshift': {
+      const intro=v.cat==='nonsense'?'It turns a codon into a premature stop codon.':'Adding or deleting bases (not a multiple of three) shifts the reading frame, so a premature stop codon appears downstream.';
+      if(ex&&ex<nEx) return `${intro} Because it's in exon ${ex}, not the last exon, the mRNA is recognised and destroyed by nonsense-mediated decay (NMD). No ${ch} is made (${a0}). Carriers usually have only mild trait, because the faulty mRNA never makes a damaging protein.`;
+      return `${intro} It's in the last exon, so the mRNA can escape nonsense-mediated decay and make a truncated, unstable chain. In β-globin, such last-exon mutations cause the rare <i>dominant</i> β-thalassaemia, where one copy is enough to cause disease because the abnormal chains precipitate.`;}
+    case 'missense': return `It swaps one amino acid in the ${ch} chain. Missense changes cause thalassaemia when the new chain is unstable and destroyed or precipitates. Many others are "haemoglobin variants" that change oxygen affinity or behaviour instead. See the structural context below for this position.`;
+    case 'inframe': return `It removes or adds whole codons, so the frame is kept but the chain is shortened or lengthened. In a tightly packed globin fold this often makes an unstable chain.`;
+    case 'synonymous': return `It doesn't change the amino acid. It can still matter if it alters splicing (it could create or damage a splice signal), which is why some are classified pathogenic.`;
+    default: return `ClinVar describes it as ${esc(v.desc||'a variant')}; its exact consequence isn't parsed here.`;
+  }
+}
+function structural(v,g){
+  if(v.aa==null||!S.st) return '';
+  const r=S.st.residues[g.chain][String(v.aa)]; if(!r) return '<p>This residue isn\'t resolved in the crystal structure.</p>';
+  const out=[]; const ch=glyph(g);
+  out.push(`<b>${ch}${v.aa} ${AAFULL[v.from]||v.from}</b>${r.h?` sits at helix position <b>${r.h}</b> (residue ${r.h.slice(1)} of the ${r.h[0]} helix)`:' is in a non-helical corner between helices'}.`);
+  if(r.sp) out.push(r.sp);
+  if(r.hm) out.push('It touches the haem group, so changes here can loosen haem binding. That makes the chain unstable or alters how it binds oxygen.');
+  if(r.i11) out.push('It is at the <b>α1β1 interface</b>, the tight contact that holds each αβ dimer together. Weakening it hinders assembly.');
+  if(r.i12) out.push('It is at the <b>α1β2 interface</b>, the "switch" region that slides when haemoglobin flips between the deoxy (T) and oxy (R) states. Changes here often alter oxygen affinity.');
+  out.push(r.sa<20?`It is buried in the protein core (about ${r.sa}% exposed to solvent), where a different side chain is likely to disturb the fold.`:r.sa>50?`It is on the surface (about ${r.sa}% exposed), where many substitutions are tolerated, though surface changes can create new contacts (as HbS does).`:`It is partly exposed (about ${r.sa}%).`);
+  if(v.cat==='missense'&&v.to){
+    if(v.to==='Pro'&&r.h) out.push('The new residue is <b>proline</b>, which breaks α-helices because it has no backbone N–H to hydrogen-bond. In a helix this is very destabilising.');
+    const qn=a=>({'-1':'negative','1':'positive','0':'neutral'})[String(CHG[a]||0)];
+    if((CHG[v.to]||0)!==(CHG[v.from]||0)) out.push(`The side-chain charge changes from ${qn(v.from)} to ${qn(v.to)}, which can break salt bridges or create new electrostatic contacts.`);
+    if(HYD.has(v.from)&&!HYD.has(v.to)&&r.sa<20) out.push('It also puts a polar or charged residue where a hydrophobic one was buried.');
+    if(v.to==='Gly') out.push('Glycine adds backbone flexibility and weakens helices.');
+  }
+  return out.map(t=>`<p>${t}</p>`).join('');
+}
+function setReport(v){
+  const box=$('#report'), g=S.data.genes[S.gene];
+  if(!v){ box.innerHTML=`<p class="kicker">${esc(S.gene)} · ${esc(g.protein)}</p><h2>Pick a mutation</h2><p class="empty">Click a coloured mark on the gene map below, or a row in the table. Famous examples to try:</p><div class="multi" id="starters"></div>`; renderStarters(); return; }
+  const G=GOF[v.cat]||GROUPS[6];
+  const prot=v.aa!=null&&v.cat==='missense'?`<p><b>Protein:</b> ${glyph(g)}${v.aa} ${AAFULL[v.from]} → ${AAFULL[v.to]||v.to} <span style="color:var(--ink3)">(traditional numbering; HGVS ${esc(v.p)})</span></p>`:'';
+  box.innerHTML=`<p class="kicker">${esc(S.gene)} · ${esc(g.protein)}</p>
+    <h2>${esc(displayName(v,g))}</h2>
+    <div class="chips"><span class="chip cls-${v.cls}">${CLSNAME[v.cls]}</span><span class="chip" title="ClinVar review status">${'★'.repeat(v.st)}${'☆'.repeat(4-v.st)}</span><span class="chip" style="border-color:var(${G.col})">${CATNAME[v.cat]}</span></div>
+    <div class="hgvs">${esc(S.gene)}:${esc(v.c)}${v.p?` · ${esc(v.p)}`:''}</div>
+    ${prot}
+    ${v.note?`<h3>What's known</h3><p>${esc(v.note)}</p>`:''}
+    <h3>How it disrupts ${glyph(g)}-globin</h3><p>${mechanism(v,g)}</p>
+    ${v.aa!=null&&v.cat==='missense'?`<h3>Where it lands on the protein</h3>${structural(v,g)}`:''}
+    ${(v.tr||[]).length?`<h3>Conditions in ClinVar</h3><ul>${v.tr.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+    ${(v.al||[]).length?`<h3>Other names</h3><p>${v.al.map(esc).join(' · ')}</p>`:''}
+    <p style="margin-top:14px"><a href="https://www.ncbi.nlm.nih.gov/clinvar/variation/${v.id}/" target="_blank" rel="noopener">Open in ClinVar ↗</a></p>`;
+}
+function select(v,scroll){
+  if(!v) return; S.sel=v; setReport(v); drawMap(); renderTable(); styleMol();
+  history.replaceState(null,'',`#${S.gene}-${v.id}`);
+  if(scroll&&window.innerWidth<960) $('#report').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ---------- 3D ---------- */
+async function initMol(){
+  if(!window.$3Dmol){ $('#molload').textContent='The 3D viewer could not load.'; return; }
+  try{
+    const pdb=await (await fetch('data/2HHB.pdb')).text();
+    const v=$3Dmol.createViewer($('#viewer'),{backgroundColor:css('--bg2')||'#f7f3f3',antialias:true});
+    v.addModel(pdb,'pdb'); S.viewer=v; $('#molload').remove();
+    v.zoomTo(); v.render(); styleMol();
+    $('#resetview').onclick=()=>{v.zoomTo({},600)};
+    $('#spin').onclick=e=>{S.spin=!S.spin; v.spin(S.spin?'y':false,0.6); e.target.setAttribute('aria-pressed',S.spin); e.target.textContent=S.spin?'Stop':'Rotate';};
+  }catch(e){ $('#molload').textContent='The 3D structure could not be loaded.'; }
+}
+function styleMol(){
+  const v=S.viewer; if(!v||!S.data) return;
+  const g=S.data.genes[S.gene], main=g.chain, mate=main==='B'?'D':'C';
+  const other=main==='B'?['A','C']:['B','D'];
+  const strong=css('--haem'), soft=css('--alpha'), mute=css('--muted');
+  v.removeAllLabels(); v.removeAllShapes();
+  v.setStyle({},{});
+  v.setStyle({chain:main},{cartoon:{color:strong,opacity:1}});
+  v.setStyle({chain:mate},{cartoon:{color:soft,opacity:.85}});
+  v.setStyle({chain:other},{cartoon:{color:mute,opacity:.55}});
+  v.addStyle({resn:'HEM'},{stick:{radius:.16,colorscheme:'grayCarbon'}});
+  v.addStyle({resn:'HEM',elem:'FE'},{sphere:{radius:.7,color:'#e8a33d'}});
+  // positions with pathogenic missense variants on the main chain
+  const cnt={}; g.variants.filter(x=>x.cat==='missense'&&plp(x)&&x.aa!=null).forEach(x=>cnt[x.aa]=(cnt[x.aa]||0)+1);
+  const resis=Object.keys(cnt).map(Number);
+  if(resis.length) v.addStyle({chain:main,resi:resis,atom:'CA'},{sphere:{radius:.75,color:css('--g-mis'),opacity:.9}});
+  const s=S.sel;
+  if(s&&s.aa!=null&&S.st.residues[main][String(s.aa)]){
+    v.addStyle({chain:main,resi:s.aa},{stick:{radius:.28,colorscheme:'yellowCarbon'},sphere:{radius:.0}});
+    v.addStyle({chain:main,resi:s.aa,atom:'CA'},{sphere:{radius:1.25,color:'#ffd43b'}});
+    v.addLabel(`${glyph(g)}${s.aa} ${s.from}${s.to?'→'+s.to:''}`,{fontSize:13,fontColor:'#111',backgroundColor:'#ffd43b',backgroundOpacity:.95,borderRadius:6,inFront:true},{chain:main,resi:s.aa,atom:'CA'});
+    v.center({chain:main,resi:s.aa},700);
+  }
+  v.render();
+  $('#molkey').innerHTML=`<span><i style="background:${strong}"></i>${glyph(g)}-chain (${main==='B'?'β1':'α1'})</span><span><i style="background:${soft}"></i>its partner copy</span><span><i style="background:${mute}"></i>${main==='B'?'α':'β'}-chains</span><span><i style="background:#e8a33d"></i>haem iron</span><span><i style="background:var(--g-mis)"></i>pathogenic missense sites</span>`;
+}
+
+init().catch(e=>{console.error(e); $('#report').innerHTML='<h2>Data not available</h2><p class="empty">The variant data could not be loaded. Please try again later.</p>';});
+}
+</script>
+</body>
+</html>
