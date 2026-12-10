@@ -88,6 +88,7 @@ input[type=search]{width:170px}
 .note{margin:0 16px 10px;padding:8px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-2)}
 .caveat{font-size:12px;color:var(--text-3);padding:0 16px 14px}
 .side{display:flex;flex-direction:column;gap:18px}
+.back{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:transparent;color:inherit;border-radius:8px;padding:6px 12px;min-height:38px;font:inherit;font-size:14px;cursor:pointer;margin-bottom:10px}.back:hover{border-color:currentColor}.back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .panel{padding:16px;max-height:780px;overflow:auto}
 .panel h2{font-size:22px;margin:0}
 .panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2);margin:18px 0 6px}
@@ -320,7 +321,7 @@ async function pickFromFeed(item, sym){
   state.feedSel=item; renderFeed();
   let i = state.symIdx.get(sym.toUpperCase());
   if(i==null && state.region!=='all_brain'){ $('#region').value='all_brain'; await loadRegion('all_brain', false); i=state.symIdx.get(sym.toUpperCase()); }
-  if(i==null){ $('#panel').innerHTML=`<p class="empty"><b>${esc(sym)}</b> is not expressed highly enough in brain tissue to be tested here, so it has no dot on the plot.</p>`; return; }
+  if(i==null){ state.gene=null; draw(); $('#panel').innerHTML=CLEARBTN+`<p class="empty"><b>${esc(sym)}</b> is not expressed highly enough in brain tissue to be tested here, so it has no dot on the plot.</p>`; bindClear(); return; }
   selectGene(i, true);
   if(window.innerWidth>=1020) $('#volcano').scrollIntoView({behavior:'smooth',block:'center'});
 }
@@ -347,7 +348,7 @@ async function loadRegion(key, keepGene, geneSym){
   const sym = geneSym || (keepGene ? prevSym : null);
   state.gene = sym && state.symIdx.has(sym.toUpperCase()) ? state.symIdx.get(sym.toUpperCase()) : null;
   draw(); renderFeed();
-  if(state.gene!=null) renderPanel(); else if(keepGene && prevSym) $('#panel').innerHTML=`<p class="empty">${esc(prevSym)} is not expressed highly enough in this region to be tested.</p>`;
+  if(state.gene!=null) renderPanel(); else if(keepGene && prevSym){ $('#panel').innerHTML=CLEARBTN+`<p class="empty">${esc(prevSym)} is not expressed highly enough in this region to be tested.</p>`; bindClear(); }
 }
 
 function classify(fc, q, fdr, lfc){
@@ -446,6 +447,7 @@ function chips(sel, idx){
 }
 
 function selectGene(i, scroll){
+  if(state.gene!==i) state.pushNext=true;
   state.gene=i; $('#search').value=state.data.genes[i];
   draw(); renderPanel();
   if(scroll && window.innerWidth<1020) $('#panel').scrollIntoView({behavior:'smooth'});
@@ -454,9 +456,21 @@ function selectGene(i, scroll){
 function updateHash(){
   const p=new URLSearchParams({region:state.region, age:state.age});
   if(state.gene!=null) p.set('gene', state.data.genes[state.gene]);
-  state.lastHash=p.toString(); history.replaceState(null,'','#'+state.lastHash);
+  state.lastHash=p.toString();
+  if(state.pushNext && location.hash.slice(1)!==state.lastHash) history.pushState(null,'','#'+state.lastHash); else history.replaceState(null,'','#'+state.lastHash);
+  state.pushNext=false;
 }
 
+// deselect the gene and return the panel to its starting state
+const PANEL0=document.querySelector('#panel').innerHTML;
+const CLEARBTN='<button class="back" type="button" data-clear aria-label="Clear the selected gene">← Clear selection</button>';
+function bindClear(){ document.querySelectorAll('#panel [data-clear]').forEach(b=>b.onclick=clearGene); }
+function clearGene(){
+  state.gene=null; state.feedSel=null; $('#search').value='';
+  $('#panel').innerHTML=PANEL0; delete $('#panel').dataset.gene;
+  state.pushNext=true; draw(); renderFeed();
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&state.gene!=null&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)) clearGene(); });
 function verdict(){
   const d=state.data, i=state.gene, a=state.age, fdr=+$('#fdr').value, lfc=+$('#lfc').value;
   const f=d.fc[a]?d.fc[a][i]:null, q=d.nlq[a]?d.nlq[a][i]:null;
@@ -482,7 +496,7 @@ function renderPanel(statsOnly){
     <h3>${state.region==='all_brain'?'Average activity by age (relative to region average, log2)':'Average activity by age (log2 normalised counts)'}</h3><div class="mini" id="mini-ex"></div>`;
   if(statsOnly && $('#gstats') && $('#panel').dataset.gene===sym){ $('#gstats').innerHTML=statsHtml; minis(); return; }
   $('#panel').dataset.gene=sym;
-  $('#panel').innerHTML=`<h2>${esc(sym)}</h2><div class="sub" id="gname">${ens}</div>
+  $('#panel').innerHTML=`${CLEARBTN}<h2>${esc(sym)}</h2><div class="sub" id="gname">${ens}</div>
     <div id="gstats">${statsHtml}</div>
     ${inNews&&inNews.length?`<h3>In the feed (${inNews.length})</h3><ul class="terms">${inNews.slice(0,5).map(it=>`<li><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a> <span style="color:var(--text-3)">· ${esc(it.source)}</span></li>`).join('')}</ul>`:''}
     <div id="ginfo"><h3>What it does</h3><p class="empty">Loading gene information…</p></div>
@@ -493,7 +507,8 @@ function renderPanel(statsOnly){
       <a href="https://www.ensembl.org/Homo_sapiens/Gene/Summary?g=${ens}" target="_blank" rel="noopener">Ensembl</a>
       <a href="https://www.proteinatlas.org/${ens}" target="_blank" rel="noopener">Protein Atlas</a>
       <a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(sym+' brain aging')}" target="_blank" rel="noopener">PubMed: ${esc(sym)} + brain ageing</a>
-    </div>`;
+    </div>${CLEARBTN}`;
+  bindClear();
   minis(); loadInfo(sym, ens);
 }
 
