@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brain genes across age · jakede.net</title>
-<meta name="description" content="Interactive volcano plot: which genes are higher or lower in older human brains than in under-40s, using public GTEx data. Click genes from the latest research and news to see how they change with age.">
+<title>Brain gene expression across age · jakede.net</title>
+<meta name="description" content="Interactive volcano plot: which genes are expressed more or less in older human brains than in under-40s, using public GTEx data. Click genes from the latest research and news to see how they change with age.">
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <style>
 :root{
@@ -39,6 +39,8 @@ header p{margin:0;color:var(--text-2);max-width:820px}
 .step{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--text-2)}
 .step b{color:var(--text);display:block;margin-bottom:4px}
 .step .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;margin-right:6px}
+.whatis{margin:8px 0 0;font-size:14px;color:var(--text-2);max-width:1000px}
+.whatis b{color:var(--text)}
 .mini-volcano{display:block;width:100%;height:auto;margin-top:6px}
 
 /* controls */
@@ -134,18 +136,19 @@ dl.gloss dd{margin:0}
 <div class="wrap">
 <header>
   <div>
-    <h1>Which brain genes change with age?</h1>
-    <p>Each dot is one of about 17,000 genes measured in the brains of <span id="ndon">382</span> adult donors from the GTEx project. Move the slider to an age group and see which genes are <b class="up-t">higher</b> or <b class="down-t">lower</b> than in people under 40. Click any gene to see what it does, or pick one from the research and news feed.</p>
+    <h1>How does gene expression in the brain change with age?</h1>
+    <p>Each dot is one of about 17,000 genes measured in the brains of <span id="ndon">382</span> adult donors from the GTEx project. Move the slider to an age group and see which genes are expressed <b class="up-t">more</b> or <b class="down-t">less</b> than in people under 40. Click any gene to see what it does, or pick one from the research and news feed.</p>
   </div>
   <button class="help-btn" id="helpbtn" aria-expanded="true">How to read this</button>
 </header>
 
 <section class="guide" id="guide" aria-label="How to read this chart">
   <div class="guide-head"><h2>How to read this in 30 seconds</h2><button id="guideclose">Got it</button></div>
+  <p class="whatis"><b>What's a volcano plot?</b> A standard way to show thousands of genes at once. Each gene is placed by <b>how much its expression changed</b> (left–right, the fold change) and <b>how statistically significant that change is</b> (up–down, −log10 of the p-value). Unchanged genes pile up near the bottom centre. Genes that change a lot <i>and</i> reliably spray up and out to the sides, which gives the shape its name.</p>
   <div class="steps">
     <div class="step"><span class="num">1</span><b>Pick an age group</b>Drag the slider or click an age label. Every group is compared with the same reference: donors aged 20–39.</div>
     <div class="step"><span class="num">2</span><b>Left or right = direction</b>
-      Dots to the <span class="up-t">right</span> are genes more active in that age group than in under-40s; dots to the <span class="down-t">left</span> are less active. Further out = bigger change.
+      Dots to the <span class="up-t">right</span> are genes expressed more in that age group than in under-40s; dots to the <span class="down-t">left</span> are expressed less. Further out = bigger change.
       <svg class="mini-volcano" viewBox="0 0 220 70" aria-hidden="true"><line x1="110" y1="4" x2="110" y2="62" stroke="currentColor" stroke-opacity=".25"/><line x1="8" y1="62" x2="212" y2="62" stroke="currentColor" stroke-opacity=".25"/>
         <circle cx="40" cy="18" r="4" fill="var(--down)"/><circle cx="60" cy="30" r="4" fill="var(--down)"/><circle cx="175" cy="14" r="4" fill="var(--up)"/><circle cx="160" cy="28" r="4" fill="var(--up)"/>
         <circle cx="100" cy="55" r="3" fill="var(--ns)"/><circle cx="118" cy="52" r="3" fill="var(--ns)"/><circle cx="126" cy="57" r="3" fill="var(--ns)"/><circle cx="94" cy="58" r="3" fill="var(--ns)"/>
@@ -164,7 +167,7 @@ dl.gloss dd{margin:0}
   </div>
   <div class="ctl"><label for="fdr">Significance <span class="tip" tabindex="0">?<span class="tipbox">The false discovery rate (FDR) cut-off. At 0.05, about 5% of coloured genes are expected to be false positives. Looser cut-offs show more genes but more of them may be chance.</span></span></label>
     <select id="fdr"><option value="0.01">Strict (FDR 0.01)</option><option value="0.05" selected>Standard (FDR 0.05)</option><option value="0.1">Relaxed (FDR 0.10)</option><option value="0.25">Exploratory (FDR 0.25)</option></select></div>
-  <div class="ctl"><label for="lfc">Min. change <span class="tip" tabindex="0">?<span class="tipbox">Only colour genes that change by at least this much. 1.2× means at least 20% higher or lower than in under-40s.</span></span></label>
+  <div class="ctl"><label for="lfc">Min. change <span class="tip" tabindex="0">?<span class="tipbox">Only colour genes whose expression changes by at least this much. 1.2× means expression at least 20% higher or lower than in under-40s.</span></span></label>
     <select id="lfc"><option value="0" selected>Any</option><option value="0.263">≥ 1.2×</option><option value="0.585">≥ 1.5×</option><option value="1">≥ 2×</option></select></div>
   <div class="ctl"><label for="search">Find gene</label><input id="search" type="search" list="genelist" placeholder="e.g. GFAP, APOE"><datalist id="genelist"></datalist></div>
   <div class="ctl"><label>&nbsp;</label><button id="reset" title="Zoom back out">Reset zoom</button></div>
@@ -173,22 +176,22 @@ dl.gloss dd{margin:0}
 <div class="grid">
   <div>
     <div class="card">
-      <div class="plot-head"><h2 id="ptitle">Loading…</h2><span class="meta" id="pmeta"></span></div>
+      <div class="plot-head"><h2 id="ptitle">Loading…</h2><span class="meta" id="pmeta"></span> <a class="meta" href="#volcano-def">What's a volcano plot?</a></div>
       <p class="headline" id="headline"></p>
       <div id="volcano"><div id="status">Loading GTEx data…</div></div>
       <div class="legend">
-        <span><i style="background:var(--up)"></i><span id="nup">Higher than in under-40s</span></span>
-        <span><i style="background:var(--down)"></i><span id="ndown">Lower than in under-40s</span></span>
+        <span><i style="background:var(--up)"></i><span id="nup">Expressed more than in under-40s</span></span>
+        <span><i style="background:var(--down)"></i><span id="ndown">Expressed less than in under-40s</span></span>
         <span><i style="background:var(--ns)"></i>Not significant</span>
         <label><input type="checkbox" id="shownews" checked> <i class="ring"></i>Genes in the news feed</label>
         <span style="margin-left:auto;font-size:12px">Scroll to zoom · drag to box-zoom · double-click to reset</span>
       </div>
       <div class="note" id="note" hidden></div>
-      <div class="caveat">Horizontal axis: how many times higher or lower a gene is in this age group than in donors aged 20–39, on a log scale, after adjusting for sex, RNA quality, time before sampling, and circumstances of death. Vertical axis: −log10 p-value (higher = stronger evidence). Correlation, not cause.</div>
+      <div class="caveat">Horizontal axis: how many times higher or lower a gene's expression is in this age group than in donors aged 20–39, on a log scale, after adjusting for sex, RNA quality, time before sampling, and circumstances of death. Vertical axis: −log10 p-value (higher = stronger evidence). Correlation, not cause.</div>
     </div>
     <div class="lists">
-      <div class="card"><h3 class="up-t">Top genes higher in this age group</h3><div class="chips" id="topup"></div></div>
-      <div class="card"><h3 class="down-t">Top genes lower in this age group</h3><div class="chips" id="topdown"></div></div>
+      <div class="card"><h3 class="up-t">Top genes expressed more in this age group</h3><div class="chips" id="topup"></div></div>
+      <div class="card"><h3 class="down-t">Top genes expressed less in this age group</h3><div class="chips" id="topdown"></div></div>
     </div>
   </div>
   <div class="side">
@@ -207,6 +210,7 @@ dl.gloss dd{margin:0}
 <section class="about">
   <h2>Words used on this page</h2>
   <dl class="gloss">
+    <dt id="volcano-def">Volcano plot</dt><dd>A scatter plot of statistical significance (−log10 p-value, vertical) against size of change (log2 fold change, horizontal), one dot per gene. Big, reliable changes end up in the upper-left and upper-right corners.</dd>
     <dt>Gene expression</dt><dd>How active a gene is: how much RNA the cell is making from it. Measured here by RNA sequencing of post-mortem brain tissue.</dd>
     <dt>Fold change</dt><dd>How many times higher (1.5× = 50% more) or lower (0.5× = half) a gene's activity is in an age group than in under-40s. The plot uses log2 fold change so that doubling (+1) and halving (−1) sit the same distance from the centre.</dd>
     <dt>p-value / FDR</dt><dd>How surprising the difference would be if age had no effect. Because we test about 17,000 genes at once, p-values are adjusted into a false discovery rate (FDR, Benjamini–Hochberg). A gene with FDR 0.05 passes a test where about 5% of genes that pass are expected to be false positives.</dd>
@@ -362,10 +366,10 @@ function draw(){
   }
   ups.sort((x,y)=>nlp[y]-nlp[x]); downs.sort((x,y)=>nlp[y]-nlp[x]);
   const colOf=i=>{ const k=classify(fc[i], nlq[i], fdr, lfc); return k>0?css('--up'):k<0?css('--down'):css('--ns'); };
-  $('#nup').textContent=`Higher than in under-40s (${ups.length.toLocaleString()})`;
-  $('#ndown').textContent=`Lower than in under-40s (${downs.length.toLocaleString()})`;
+  $('#nup').textContent=`Expressed more than in under-40s (${ups.length.toLocaleString()})`;
+  $('#ndown').textContent=`Expressed less than in under-40s (${downs.length.toLocaleString()})`;
   $('#headline').innerHTML = (ups.length||downs.length)
-    ? `In ${label}-year-olds, <span class="up-t">${ups.length.toLocaleString()} genes are higher</span> and <span class="down-t">${downs.length.toLocaleString()} are lower</span> than in 20–39-year-olds.`
+    ? `In ${label}-year-olds, <span class="up-t">${ups.length.toLocaleString()} genes are expressed more</span> and <span class="down-t">${downs.length.toLocaleString()} less</span> than in 20–39-year-olds.`
     : `In ${label}-year-olds, no genes pass this significance level against 20–39-year-olds.`;
   chips('#topup', ups.slice(0,24)); chips('#topdown', downs.slice(0,24));
   const note=$('#note');
@@ -374,7 +378,7 @@ function draw(){
     note.innerHTML=`Only ${d.n[a]} donors aged ${label} and ${d.n_base} aged 20–39 are in this comparison, so small changes can't be told apart from chance. Grey dots further from the centre still hint at a direction. Try the <b>Exploratory</b> significance level, a different age group, or <b>All brain regions</b>.`;
   } else note.hidden=true;
 
-  const hov = d.genes; const T=c=>c.map(i=>`<b>${hov[i]}</b><br>${ratio(fc[i])} than in under-40s<br>FDR ${fmtP(nlq[i])}${state.newsSet.has(hov[i].toUpperCase())?'<br><i>In the news feed</i>':''}`);
+  const hov = d.genes; const T=c=>c.map(i=>`<b>${hov[i]}</b><br>Expression ${ratio(fc[i])} than in under-40s<br>FDR ${fmtP(nlq[i])}${state.newsSet.has(hov[i].toUpperCase())?'<br><i>In the news feed</i>':''}`);
   const mk=(g,color,name,size,op)=>({type:'scattergl',mode:'markers',name,x:g.x,y:g.y,customdata:g.c,text:T(g.c),
     hovertemplate:'%{text}<extra></extra>',marker:{color,size,opacity:op,line:{width:0}}});
   const traces=[mk(groups['0'],css('--ns'),'Not significant',5,0.75), mk(groups['-1'],css('--down'),'Lower',7,0.9), mk(groups['1'],css('--up'),'Higher',7,0.9)];
@@ -388,8 +392,8 @@ function draw(){
   const ann=[];
   [...ups.slice(0,5),...downs.slice(0,5)].forEach(i=>ann.push({x:fc[i],y:nlp[i],text:d.genes[i],showarrow:false,yshift:10,font:{size:11,color:css('--text-2')}}));
   // direction hints
-  ann.push({xref:'paper',yref:'paper',x:0.01,y:0.995,xanchor:'left',yanchor:'top',showarrow:false,text:'← lower than in under-40s',font:{size:12,color:css('--down')}});
-  ann.push({xref:'paper',yref:'paper',x:0.99,y:0.995,xanchor:'right',yanchor:'top',showarrow:false,text:'higher than in under-40s →',font:{size:12,color:css('--up')}});
+  ann.push({xref:'paper',yref:'paper',x:0.01,y:0.995,xanchor:'left',yanchor:'top',showarrow:false,text:'← expressed less than in under-40s',font:{size:12,color:css('--down')}});
+  ann.push({xref:'paper',yref:'paper',x:0.99,y:0.995,xanchor:'right',yanchor:'top',showarrow:false,text:'expressed more than in under-40s →',font:{size:12,color:css('--up')}});
   // selected gene + its path across age groups
   if(state.gene!=null){
     const i=state.gene;
@@ -444,7 +448,7 @@ function verdict(){
   const f=d.fc[a]?d.fc[a][i]:null, q=d.nlq[a]?d.nlq[a][i]:null;
   if(f==null) return `No comparison available for age ${d.ages[a]}.`;
   const c=classify(f,q,fdr,lfc);
-  const sig = c!==0 ? `<b>${c>0?'<span class="up-t">Significantly higher</span>':'<span class="down-t">Significantly lower</span>'}</b>` : `<b>Not a significant difference</b>`;
+  const sig = c!==0 ? `<b>${c>0?'<span class="up-t">Expression significantly higher</span>':'<span class="down-t">Expression significantly lower</span>'}</b>` : `<b>Not a significant difference</b>`;
   return `${sig} at age ${d.ages[a]}: about ${pct(f)} than at 20–39 (FDR ${fmtP(q)}).`;
 }
 
