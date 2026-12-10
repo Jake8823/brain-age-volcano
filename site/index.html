@@ -50,7 +50,7 @@ input[type=search]{width:170px}
 .age{flex:1 1 300px;min-width:240px}
 .age-row{display:flex;align-items:center;gap:10px}
 .age-row input[type=range]{flex:1;accent-color:var(--accent)}
-.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin:0 6px 0 52px}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin:0 6px}
 .ticks span{cursor:pointer;width:0;display:flex;justify-content:center;white-space:nowrap}
 .ticks span.on{color:var(--text);font-weight:700}
 .tip{position:relative;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--text-3);color:var(--text-2);font-size:10px;font-weight:700;cursor:help;text-transform:none;letter-spacing:0}
@@ -143,7 +143,7 @@ dl.gloss dd{margin:0}
 <section class="guide" id="guide" aria-label="How to read this chart">
   <div class="guide-head"><h2>How to read this in 30 seconds</h2><button id="guideclose">Got it</button></div>
   <div class="steps">
-    <div class="step"><span class="num">1</span><b>Pick an age group</b>Use the slider (or ▶ to animate). Every group is compared with the same reference: donors aged 20–39.</div>
+    <div class="step"><span class="num">1</span><b>Pick an age group</b>Drag the slider or click an age label. Every group is compared with the same reference: donors aged 20–39.</div>
     <div class="step"><span class="num">2</span><b>Left or right = direction</b>
       Dots to the <span class="up-t">right</span> are genes more active in that age group than in under-40s; dots to the <span class="down-t">left</span> are less active. Further out = bigger change.
       <svg class="mini-volcano" viewBox="0 0 220 70" aria-hidden="true"><line x1="110" y1="4" x2="110" y2="62" stroke="currentColor" stroke-opacity=".25"/><line x1="8" y1="62" x2="212" y2="62" stroke="currentColor" stroke-opacity=".25"/>
@@ -159,7 +159,7 @@ dl.gloss dd{margin:0}
   <div class="ctl"><label for="region">Brain region <span class="tip" tabindex="0">?<span class="tipbox">"All brain regions" combines every region a donor gave into one value per donor. It has the most donors and is the best place to start. Single regions are noisier.</span></span></label><select id="region"></select></div>
   <div class="ctl age">
     <label for="age">Age group vs under-40s <span class="tip" tabindex="0">?<span class="tipbox">Each age group is compared with the same young reference group (donors aged 20–39), so you can watch changes build up as you slide.</span></span></label>
-    <div class="age-row"><button id="play" title="Play through age groups" aria-label="Play">▶</button><input id="age" type="range" min="0" max="3" step="1" value="2"></div>
+    <div class="age-row"><input id="age" type="range" min="0" max="3" step="1" value="2"></div>
     <div class="ticks" id="ticks"></div>
   </div>
   <div class="ctl"><label for="fdr">Significance <span class="tip" tabindex="0">?<span class="tipbox">The false discovery rate (FDR) cut-off. At 0.05, about 5% of coloured genes are expected to be false positives. Looser cut-offs show more genes but more of them may be chance.</span></span></label>
@@ -256,7 +256,6 @@ async function init(){
   $('#lfc').onchange = ()=>{ draw(); };
   $('#shownews').onchange = draw;
   $('#reset').onclick = ()=>{ state.rev=(state.rev||0)+1; draw(); };
-  $('#play').onclick = togglePlay;
   $('#search').addEventListener('change', e=>{
     const v=e.target.value.trim().toUpperCase(); if(!v||!state.data) return;
     if(!state.symIdx.has(v)){ e.target.setCustomValidity('Gene not found in this region'); e.target.reportValidity(); setTimeout(()=>e.target.setCustomValidity(''),1500); return; }
@@ -309,7 +308,6 @@ async function pickFromFeed(item, sym){
 }
 
 async function loadRegion(key, keepGene, geneSym){
-  stopPlay();
   $('#ptitle').textContent='Loading…';
   if(!state.cache[key]) state.cache[key] = await (await fetch(`data/${key}.json`,{cache:'no-cache'})).json();
   const prevSym = state.gene!=null && state.data ? state.data.genes[state.gene] : null;
@@ -523,14 +521,6 @@ async function loadInfo(sym, ens){
      <h3>Molecular function (${terms('MF').length})</h3>${list(terms('MF'),5)}
      <h3>Where in the cell (${terms('CC').length})</h3>${list(terms('CC'),5)}`;
 }
-
-function togglePlay(){ state.playing ? stopPlay() : startPlay(); }
-function startPlay(){
-  $('#play').textContent='❚❚'; $('#play').setAttribute('aria-label','Pause');
-  const n=state.data.ages.length;
-  state.playing=setInterval(()=>{ state.age=(state.age+1)%n; $('#age').value=state.age; draw(); }, 1500);
-}
-function stopPlay(){ clearInterval(state.playing); state.playing=null; $('#play').textContent='▶'; $('#play').setAttribute('aria-label','Play'); }
 
 window.addEventListener('hashchange', ()=>{ if(location.hash.slice(1)!==state.lastHash) location.reload(); });
 init();
