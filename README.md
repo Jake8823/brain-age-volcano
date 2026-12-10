@@ -1,6 +1,6 @@
-# Brain genes across age
+# Brain gene expression across age
 
-Interactive volcano plot of genes that are higher or lower in each adult age bracket (20–29 … 70–79) in human brain, from public **GTEx v8** RNA-seq read counts. Live at **https://jakede.net**.
+Interactive volcano plot of genes whose expression in the human brain is higher or lower in each adult age group (40–49 … 70–79) than in donors aged 20–39, from public **GTEx v8** RNA-seq read counts. Live at **https://jakede.net**.
 
 - Slider: age bracket, compared against all other donors in that brain region
 - Scroll/drag to zoom, click a gene for function, pathways and GO terms (live from MyGene.info) plus its trend across all ages
