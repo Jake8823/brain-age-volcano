@@ -32,10 +32,12 @@ jobs:
       - name: Install dependencies
         run: pip install numpy pandas scipy
       - name: Download GTEx and compute per-age differential expression
-        run: python scripts/build_data.py gtex_cache site
+        run: python scripts/build_data.py gtex_cache site/brain-ageing
       - name: Build gene news feed (PubMed + news)
         continue-on-error: true
-        run: python scripts/build_news.py site
+        run: python scripts/build_news.py site/brain-ageing
+      - name: Build thalassaemia variant data (ClinVar + PDB 2HHB)
+        run: python scripts/build_thal.py site/thalassaemia
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
