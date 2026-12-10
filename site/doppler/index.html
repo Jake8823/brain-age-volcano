@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The relativistic Doppler shift of light · Jake Decker-Evans</title>
+<meta name="description" content="Interactive simulation of the relativistic Doppler shift of light: redshift and blueshift, the derivation of the formula, and an energy-conservation calculation showing where a blueshifted photon's extra energy comes from.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root{--bg:#ffffff;--bg2:#f7f6f4;--ink:#1a1a1a;--ink2:#555;--ink3:#8a8a8a;--line:#e4e2de;--accent:#8c1c2f;--red:#c0392b;--blue:#2361c4;--sky:#0d1220}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--bg2:#1b1b1b;--ink:#eeeeee;--ink2:#b5b5b5;--ink3:#888;--line:#2e2e2e;--accent:#e2788a;--red:#ef6b5e;--blue:#6c9cf0}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--accent)}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.005em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(5vw,18px)}
+/* shared site header (same on every page) */
+.site{display:flex;justify-content:space-between;align-items:baseline;gap:10px 24px;flex-wrap:wrap;padding:18px 0;border-bottom:1px solid var(--line)}
+.site .name{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:18px;color:inherit;text-decoration:none}
+.site nav{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:14px}
+.site nav a{color:inherit;opacity:.72;text-decoration:none}.site nav a:hover{opacity:1;text-decoration:underline}
+.site nav a[aria-current]{opacity:1;font-weight:600}
+.foot{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 36px;font-size:14px;color:var(--ink3)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{padding:30px 0 6px;max-width:820px}
+.top h1{font-size:clamp(30px,4vw,42px);line-height:1.12;margin:0 0 10px}
+.top p{color:var(--ink2);margin:0}
+.controls{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-end;margin:22px 0 14px;padding:14px 16px;background:var(--bg2);border:1px solid var(--line);border-radius:8px}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl label,.ctl .lab{font-size:13px;color:var(--ink2);font-weight:600}
+.ctl select,.ctl input[type=number]{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}
+.speed{flex:1 1 340px}
+.speed input[type=range]{width:100%;accent-color:var(--accent)}
+.speed .val{font-variant-numeric:tabular-nums;font-size:15px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 11px;cursor:pointer;min-height:34px}
+.presets button:hover{border-color:var(--ink3)}
+.stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.stage{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.sim{position:relative;background:var(--sky);border-radius:8px;overflow:hidden;height:clamp(300px,40vw,420px)}
+.sim canvas{position:absolute;inset:0;width:100%;height:100%}
+.sim .cap{position:absolute;left:12px;bottom:10px;right:12px;display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#cfd6e6;pointer-events:none}
+.sim .pause{position:absolute;right:10px;top:10px;font:inherit;font-size:13px;border:1px solid #3a4560;background:#18203a;color:#dfe6f5;border-radius:6px;padding:5px 10px;cursor:pointer}
+.read{padding:16px 18px}
+.read h2{font-size:19px;margin:0 0 8px}
+.obs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.obs>div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.obs h3{font:600 13px Inter,sans-serif;margin:0 0 6px;color:var(--ink2)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.15)}
+table.num{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.num td{padding:3px 0;border-bottom:1px solid var(--line)}table.num td:last-child{text-align:right;white-space:nowrap}
+.note{font-size:13px;color:var(--ink3);margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site"><a class="name" href="/">Jake Decker-Evans</a><nav aria-label="Site"><a href="/">Home</a><a href="/thalassaemia/">Thalassaemia variants</a><a href="/brain-ageing/">Brain gene expression</a><a href="/doppler/" aria-current="page">Doppler shift of light</a><a href="https://github.com/Jake8823" target="_blank" rel="noopener">GitHub</a></nav></header>
+
+  <section class="top">
+    <h1>The relativistic Doppler shift of light</h1>
+    <p>Light from a source moving towards an observer arrives at a higher frequency (blueshift). Light from a source moving away arrives at a lower frequency (redshift). This page simulates the effect, derives the relativistic formula, and shows where the extra energy of a blueshifted photon comes from.</p>
+  </section>
+
+  <div class="controls">
+    <div class="ctl speed">
+      <label for="beta">Speed of the source, v</label>
+      <input id="beta" type="range" min="0" max="1000" step="1" value="700" aria-describedby="betaval">
+      <span class="val" id="betaval"></span>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div class="ctl"><label for="line">Emitted spectral line</label>
+      <select id="line">
+        <option value="656.28">Hydrogen-α (656.3 nm)</option>
+        <option value="486.13" selected>Hydrogen-β (486.1 nm)</option>
+        <option value="589.0">Sodium D (589.0 nm)</option>
+        <option value="532">Green laser (532 nm)</option>
+        <option value="121.57">Lyman-α (121.6 nm, ultraviolet)</option>
+      </select></div>
+  </div>
+</div>
+
+<style>.slowcap{font-size:13px;color:var(--ink3);margin:6px 0 0}</style>
+<div class="wrap">
+  <section class="stage">
+    <div>
+      <div class="sim" id="sim" aria-label="Animation of wavefronts emitted by a moving source">
+        <canvas id="cv"></canvas>
+        <button class="pause" id="pause" aria-pressed="false">Pause</button>
+        <div class="cap"><span>◀ Observer B: source moving away</span><span>Observer A: source approaching ▶</span></div>
+      </div>
+      <p class="slowcap">The source (white) moves to the right. Each ring is a wavefront, drawn at the time of emission and expanding at c. The time between emissions is dilated by γ, and the wave speed is slowed for display; the geometry of the wavefronts is to scale.</p>
+    </div>
+    <div class="card read">
+      <h2>Observed light</h2>
+      <div class="obs">
+        <div><h3>A: approaching (blueshift)</h3><div id="obsA"></div></div>
+        <div><h3>B: receding (redshift)</h3><div id="obsB"></div></div>
+      </div>
+      <table class="num" style="margin-top:12px" id="common"></table>
+      <p class="note" id="approx"></p>
+    </div>
+  </section>
+</div>
+
+<style>
+.spec{margin-top:18px;padding:14px 16px}
+.spec h2{font-size:19px;margin:0 0 4px}
+.spec p{margin:0 0 8px;color:var(--ink2);font-size:14px}
+.fig{position:relative;height:190px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<div class="wrap">
+  <section class="card spec">
+    <h2>Hydrogen absorption spectrum</h2>
+    <p>The Balmer lines of hydrogen in the rest frame (middle), as seen by observer A (top, shifted to shorter wavelengths), and by observer B (bottom, shifted to longer wavelengths). Astronomers measure the speed of stars and galaxies from shifts like these.</p>
+    <div class="fig"><svg id="spec" role="img" aria-label="Shifted hydrogen spectra"></svg></div>
+  </section>
+</div>
+
+<style>
+.prose{max-width:820px}
+.band{padding:28px 0 6px}
+.band h2{font-size:clamp(23px,2.6vw,28px);margin:18px 0 8px}
+.band h3{font-size:19px;margin:22px 0 6px}
+.band p,.band li{color:var(--ink)}
+.eq{overflow-x:auto;padding:4px 0}
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:12px 0}
+.ledger{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin-top:6px}
+.ledger th{text-align:left;font-weight:600;color:var(--ink2);font-size:13px;border-bottom:2px solid var(--line);padding:6px 4px}
+.ledger td{border-bottom:1px solid var(--line);padding:6px 4px}.ledger td:last-child,.ledger th:last-child{text-align:right}
+.ledger tr.tot td{font-weight:600}
+.ok{color:#1b7f3b;font-weight:600}
+</style>
+<div class="wrap">
+  <section class="band prose" id="maths">
+    <h2>1. Deriving the formula</h2>
+    <p>Consider a source that emits light of frequency \(f_0\) in its own rest frame, so successive wave crests leave it with period \(T_0 = 1/f_0\). In the observer's frame the source moves at speed \(v\) along the line of sight. Write \(\beta = v/c\) and \(\gamma = 1/\sqrt{1-\beta^2}\).</p>
+    <p><b>Step 1: time dilation.</b> The source's clock runs slow in the observer's frame, so crests are emitted every</p>
+    <div class="eq">$$T_{\text{emit}} = \gamma T_0 .$$</div>
+    <p><b>Step 2: changing distance.</b> If the source is moving away, it travels a further \(vT_{\text{emit}}\) between emissions. Each crest must cover that extra distance at speed \(c\), so it arrives \(vT_{\text{emit}}/c\) later than the previous one:</p>
+    <div class="eq">$$T_{\text{obs}} = \gamma T_0\,(1+\beta).$$</div>
+    <p><b>Step 3: simplify.</b> Using \(\gamma = 1/\sqrt{(1-\beta)(1+\beta)}\):</p>
+    <div class="eq">$$f_{\text{obs}} = \frac{1}{T_{\text{obs}}} = f_0\sqrt{\frac{1-\beta}{1+\beta}}\quad\text{(receding)},\qquad f_{\text{obs}} = f_0\sqrt{\frac{1+\beta}{1-\beta}}\quad\text{(approaching)}.$$</div>
+    <p>Because \(c = f\lambda\) in every frame, wavelengths scale the other way. Astronomers define the redshift \(z\) by</p>
+    <div class="eq">$$1+z = \frac{\lambda_{\text{obs}}}{\lambda_0} = \sqrt{\frac{1+\beta}{1-\beta}} \quad (z<0 \text{ means blueshift}).$$</div>
+
+    <h3>The low-speed approximation</h3>
+    <p>For \(\beta \ll 1\), a Taylor expansion gives \(\sqrt{(1+\beta)/(1-\beta)} \approx 1+\beta+\tfrac{1}{2}\beta^2\). Keeping only the first-order term gives the A-level result</p>
+    <div class="eq">$$\frac{|\Delta\lambda|}{\lambda} \approx \frac{|\Delta f|}{f} \approx \frac{v}{c}, \qquad z \approx \pm\frac{v}{c}.$$</div>
+    <p>The readout above shows how far this approximation is from the exact formula at the chosen speed. It is excellent for stars and nearby galaxies, and wrong by tens of per cent near the speed of light.</p>
+
+    <h3>Transverse motion</h3>
+    <p>Unlike sound, light is shifted even when the source moves at right angles to the line of sight. Only time dilation remains, so \(f_{\text{obs}} = f_0/\gamma\). This "transverse Doppler effect" is a purely relativistic prediction. It was first confirmed by Ives and Stilwell in 1938.</p>
+
+    <h2>2. Photon energy</h2>
+    <p>Each photon carries energy \(E = hf\), where \(h = 6.626\times10^{-34}\ \text{J s}\). The energy therefore shifts by exactly the same factor as the frequency:</p>
+    <div class="eq">$$E_{\text{obs}} = E_0\sqrt{\frac{1+\beta}{1-\beta}} \quad\text{(approaching)}.$$</div>
+    <p>A blueshifted photon really does carry more energy in the observer's frame. A photographic plate or photodiode at A absorbs more energy per photon than one moving with the source. So where does the extra energy come from?</p>
+
+    <h2>3. Where the extra energy comes from</h2>
+    <p><b>Energy is not the same in every frame.</b> A tennis ball has more kinetic energy as measured from an oncoming train than from the platform. Neither value is "wrong". Energy is conserved <i>within</i> any one frame, but it does not have to agree <i>between</i> frames. The photon's energy is frame-dependent in the same way. Comparing the photon's energy in the source frame with its energy in the observer frame is not an energy-conservation question.</p>
+    <p>The real question is whether energy is conserved within the observer's frame, where the photon is blueshifted. It is. The extra energy comes from the <b>source's kinetic energy</b>.</p>
+    <p>To avoid recoil, let the source emit two identical photons in opposite directions, each of energy \(E_0\) in its rest frame. It stays at rest in its own frame, but its rest mass falls by \(\Delta m = 2E_0/c^2\). In the observer's frame the source keeps moving at the same \(v\). Its total energy \(\gamma mc^2\) therefore falls by</p>
+    <div class="eq">$$\Delta E_{\text{source}} = \gamma\,\Delta m\,c^2 = 2\gamma E_0 .$$</div>
+    <p>That is more than \(2E_0\): a lighter object moving at the same speed has less kinetic energy, so the source gives up kinetic energy as well as rest energy. Meanwhile, the forward photon is blueshifted and the backward one redshifted:</p>
+    <div class="eq">$$E_{\text{fwd}} + E_{\text{back}} = E_0\left(\sqrt{\tfrac{1+\beta}{1-\beta}} + \sqrt{\tfrac{1-\beta}{1+\beta}}\right) = E_0\,\frac{(1+\beta)+(1-\beta)}{\sqrt{1-\beta^2}} = 2\gamma E_0 .$$</div>
+    <p>The two totals are equal, so energy is exactly conserved. The blueshifted photon's surplus is paid for by the source's loss of kinetic energy, partly offset by the redshifted photon's deficit. The table below repeats the calculation for the speed and spectral line selected above.</p>
+    <div class="box">
+      <b>Energy balance in the observer's frame</b> <span style="color:var(--ink3);font-size:14px">(two photons of the selected line, at the selected speed)</span>
+      <table class="ledger" id="ledger"></table>
+    </div>
+
+    <h3>A moving mirror</h3>
+    <p>The same logic applies when light reflects off a mirror moving towards the source at speed \(v\). The frequency is shifted twice, once on arrival and once on re-emission:</p>
+    <div class="eq">$$f_{\text{reflected}} = f_0\,\frac{1+\beta}{1-\beta}.$$</div>
+    <p>Here the energy comes from the mirror. Light carries momentum \(p = E/c\), so reflection pushes on the mirror (radiation pressure). Because the mirror moves against that push, it does work on the light and slows down slightly. The work done equals the energy gained by the reflected photons. Radar speed guns use exactly this double shift.</p>
+
+    <h3>Cosmological redshift</h3>
+    <p>The redshift of distant galaxies is mostly not a Doppler shift through space. Light is stretched as space itself expands, so that \(1+z = a_{\text{now}}/a_{\text{emitted}}\), where \(a\) is the cosmic scale factor. For nearby galaxies this behaves like a Doppler shift with \(v \approx H_0 d\) (Hubble's law). For large \(z\) the special-relativity formula above does not apply. In general relativity an expanding universe has no single, globally conserved energy, although energy is still conserved locally.</p>
+
+    <h2>4. Summary</h2>
+    <ul>
+      <li>Relativistic Doppler factor: \(f_{\text{obs}}/f_0 = \sqrt{(1\pm\beta)/(1\mp\beta)}\), combining time dilation with the changing light-travel distance.</li>
+      <li>For \(v \ll c\): \(\Delta\lambda/\lambda \approx v/c\).</li>
+      <li>Photon energy \(E = hf\) shifts by the same factor. Energy is frame-dependent, and within the observer's frame the extra energy of blueshifted light comes from the kinetic energy of the source (or of a moving mirror).</li>
+    </ul>
+  </section>
+  <footer class="foot">© 2026 Jake Decker-Evans · <a href="https://github.com/Jake8823" target="_blank" rel="noopener" style="color:inherit">github.com/Jake8823</a></footer>
+</div>
+
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('maths'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const C=299792.458;            // km/s
+const H=6.62607015e-34, CM=299792458, EV=1.602176634e-19;
+const PRESETS=[
+  ['Earth orbiting the Sun',29.8],['Andromeda galaxy (approaching)',301],['Star S2 near Sgr A*',7650],['Coma cluster galaxy',6925],['0.5 c',0.5*C],['Quasar jet, 0.9 c',0.9*C]];
+// slider: logarithmic from 1 km/s to 0.99 c
+const LMIN=Math.log10(1), LMAX=Math.log10(0.99*C);
+const toV=s=>Math.pow(10,LMIN+(LMAX-LMIN)*s/1000), toS=v=>Math.round((Math.log10(v)-LMIN)/(LMAX-LMIN)*1000);
+const S={v:0.3*C,lam:486.13,paused:false};
+
+function fmtV(v){ return v<1000?`${v.toPrecision(3)} km/s`:`${Math.round(v).toLocaleString()} km/s`; }
+function sig(x,n=4){ if(!isFinite(x)) return '–'; const a=Math.abs(x); return a!==0&&(a<1e-3||a>=1e6)?x.toExponential(n-1):Number(x.toPrecision(n)).toLocaleString(undefined,{maximumSignificantDigits:n}); }
+function rgb(nm){ // approximate visible colour of a wavelength
+  let r=0,g=0,b=0;
+  if(nm>=380&&nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else if(nm<=750){r=1}
+  if(nm<380||nm>750) return null;
+  const f=nm<420?0.3+0.7*(nm-380)/40:nm>700?0.3+0.7*(750-nm)/50:1;
+  const c=x=>Math.round(255*Math.pow(x*f,0.8));
+  return `rgb(${c(r)},${c(g)},${c(b)})`;
+}
+function band(nm){ return nm<10?'X-ray':nm<380?'ultraviolet':nm<=750?'visible':nm<1e6?'infrared':'microwave'; }
+function swatch(nm){ const c=rgb(nm); return c?`<span class="sw" style="background:${c}"></span>`:`<span class="sw" style="background:repeating-linear-gradient(45deg,#999 0 3px,transparent 3px 6px)"></span>`; }
+
+function update(){
+  const b=S.v/C, g=1/Math.sqrt(1-b*b), k=Math.sqrt((1+b)/(1-b));
+  const lam0=S.lam, f0=CM/(lam0*1e-9), E0=H*f0/EV;
+  $('#betaval').textContent=`${fmtV(S.v)} · β = v/c = ${sig(b,4)} · γ = ${g-1<1e-4?'1 + '+(g-1).toExponential(2):sig(g,6)}`;
+  const obs=(lam,f,E,z)=>`${swatch(lam)}<b>${sig(lam,5)} nm</b> <span style="color:var(--ink3)">(${band(lam)})</span>
+    <table class="num"><tr><td>Frequency</td><td>${sig(f/1e12,5)} THz</td></tr><tr><td>Photon energy</td><td>${sig(E,5)} eV</td></tr><tr><td>Redshift z</td><td>${sig(z,4)}</td></tr></table>`;
+  $('#obsA').innerHTML=obs(lam0/k,f0*k,E0*k,1/k-1);
+  $('#obsB').innerHTML=obs(lam0*k,f0/k,E0/k,k-1);
+  $('#common').innerHTML=`<tr><td>Emitted (rest frame)</td><td>${swatch(lam0)}${sig(lam0,5)} nm · ${sig(f0/1e12,5)} THz · ${sig(E0,5)} eV</td></tr>
+    <tr><td>Doppler factor √((1+β)/(1−β))</td><td>${sig(k,6)}</td></tr>`;
+  const exact=k-1, approx=b, err=Math.abs(approx-exact)/exact*100;
+  $('#approx').textContent=`Low-speed approximation z ≈ v/c gives ${sig(approx,4)} for observer B; the exact value is ${sig(exact,4)} (approximation off by ${err<0.01?'<0.01':sig(err,2)}%).`;
+  // ledger (observer frame, two photons emitted forward and backward)
+  const fw=E0*k, bw=E0/k, src=2*g*E0;
+  $('#ledger').innerHTML=`<tr><th>Quantity</th><th>Energy (eV)</th></tr>
+    <tr><td>Rest-frame energy of each photon, E<sub>0</sub></td><td>${sig(E0,7)}</td></tr>
+    <tr><td>Forward photon (blueshifted), E<sub>0</sub>√((1+β)/(1−β))</td><td>${sig(fw,7)}</td></tr>
+    <tr><td>Backward photon (redshifted), E<sub>0</sub>√((1−β)/(1+β))</td><td>${sig(bw,7)}</td></tr>
+    <tr class="tot"><td>Total energy carried by light</td><td>${sig(fw+bw,7)}</td></tr>
+    <tr class="tot"><td>Energy lost by the source, 2γE<sub>0</sub></td><td>${sig(src,7)}</td></tr>
+    <tr><td>of which rest energy 2E<sub>0</sub> / kinetic energy 2(γ−1)E<sub>0</sub></td><td>${sig(2*E0,5)} / ${sig(2*(g-1)*E0,4)}</td></tr>
+    <tr><td>Difference</td><td class="ok">${Math.abs(fw+bw-src)/src<1e-9?'0 (conserved)':sig(fw+bw-src,3)}</td></tr>`;
+  drawSpec(k);
+}
+
+/* ---------- spectrum ---------- */
+const BALMER=[656.28,486.13,434.05,410.17];
+function drawSpec(k){
+  const svg=$('#spec'), W=svg.clientWidth||800, Hh=svg.clientHeight||190;
+  const lo=330, hi=800, X=nm=>12+(W-24)*(nm-lo)/(hi-lo);
+  const rows=[['A (approaching)',1/k],['Rest frame',1],['B (receding)',k]];
+  let o='<defs><linearGradient id="vis" x1="0" x2="1">';
+  for(let nm=lo;nm<=hi;nm+=10){ const c=rgb(nm)||'#222'; o+=`<stop offset="${(nm-lo)/(hi-lo)}" stop-color="${c}"/>`; }
+  o+='</linearGradient></defs>';
+  rows.forEach(([lab,s],r)=>{
+    const y=14+r*54;
+    o+=`<rect x="12" y="${y}" width="${W-24}" height="30" fill="url(#vis)"/>`;
+    BALMER.forEach(l=>{const nm=l*s; if(nm>=lo&&nm<=hi) o+=`<rect x="${X(nm)-1.5}" y="${y}" width="3" height="30" fill="#000"/>`; });
+    o+=`<text x="14" y="${y+44}" font-size="12" fill="currentColor">${lab}</text>`;
+  });
+  [400,500,600,700].forEach(nm=>o+=`<text x="${X(nm)}" y="${Hh-2}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">${nm} nm</text>`);
+  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`); svg.innerHTML=o;
+}
+
+/* ---------- wavefront animation ---------- */
+const cv=$('#cv'), ctx=cv.getContext('2d');
+let rings=[], t=0, last=null, sx=0, nextEmit=0;
+function resize(){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; cv.width=r.width*d; cv.height=r.height*d; ctx.setTransform(d,0,0,d,0,0); }
+function frame(ts){
+  const Wd=cv.clientWidth, Hd=cv.clientHeight; if(!Wd){requestAnimationFrame(frame);return;}
+  const dt=last==null?0:Math.min((ts-last)/1000,0.05); last=ts;
+  const b=S.v/C, g=1/Math.sqrt(1-b*b);
+  const cpx=90;                                  // display speed of light, px/s
+  const T0=0.42, Temit=g*T0;                     // emission period in observer frame (time dilation)
+  if(!S.paused){
+    t+=dt; sx+=b*cpx*dt;
+    if(sx>Wd*0.75){ const shift=Wd*0.5; sx-=shift; rings.forEach(r=>r.x-=shift); }
+    if(t>=nextEmit){ rings.push({x:sx,t0:t}); nextEmit=t+Temit; }
+    rings=rings.filter(r=>(t-r.t0)*cpx<Wd*1.3);
+  }
+  if(sx===0) sx=Wd*0.25;
+  ctx.clearRect(0,0,Wd,Hd);
+  const cy=Hd*0.5, k=Math.sqrt((1+b)/(1-b));
+  const colA=rgb(S.lam/k)||'#bbb', colB=rgb(S.lam*k)||'#bbb';
+  rings.forEach(r=>{ const rad=(t-r.t0)*cpx; if(rad<=0) return;
+    ctx.beginPath(); ctx.arc(r.x,cy,rad,0,Math.PI*2); ctx.strokeStyle='rgba(205,215,240,0.55)'; ctx.lineWidth=1.3; ctx.stroke(); });
+  // observers
+  const obs=(x,col,lab)=>{ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,cy,9,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#e8ecf6'; ctx.font='600 13px Inter,sans-serif'; ctx.textAlign='center'; ctx.fillText(lab,x,cy-18); };
+  obs(Wd-26,colA,'A'); obs(26,colB,'B');
+  // source with velocity arrow
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(sx,cy,6,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(sx+10,cy); ctx.lineTo(sx+10+40*Math.min(1,b*3+0.15),cy); ctx.stroke();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+const pr=$('#presets');
+PRESETS.forEach(([lab,v])=>{ const bt=document.createElement('button'); bt.type='button'; bt.textContent=lab; bt.onclick=()=>{S.v=v; $('#beta').value=toS(v); rings=[]; update();}; pr.appendChild(bt); });
+$('#beta').oninput=e=>{ S.v=toV(+e.target.value); update(); };
+$('#line').onchange=e=>{ S.lam=+e.target.value; update(); };
+$('#pause').onclick=e=>{ S.paused=!S.paused; e.target.textContent=S.paused?'Play':'Pause'; e.target.setAttribute('aria-pressed',S.paused); };
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){ S.paused=true; $('#pause').textContent='Play'; }
+S.lam=+$('#line').value; $('#beta').value=toS(S.v);
+new ResizeObserver(()=>{resize(); update();}).observe($('#sim'));
+resize(); update(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
