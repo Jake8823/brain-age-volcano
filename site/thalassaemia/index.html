@@ -244,9 +244,9 @@ const GROUPS=[
   {k:'non',label:'Nonsense',cats:['nonsense'],col:'--g-non'},
   {k:'fs',label:'Frameshift',cats:['frameshift'],col:'--g-fs'},
   {k:'mis',label:'Missense / in-frame',cats:['missense','inframe'],col:'--g-mis'},
-  {k:'oth',label:'Synonymous / other',cats:['synonymous','other'],col:'--g-oth'}];
+  {k:'oth',label:'Synonymous / complex',cats:['synonymous','other'],col:'--g-oth'}];
 const GOF={};GROUPS.forEach(g=>g.cats.forEach(c=>GOF[c]=g));
-const CATNAME={promoter:'Promoter',utr5:"5′ untranslated region",utr3:"3′ untranslated region",splice:'Splice site (±1/2)',spliceregion:'Splice region',intronic:'Deep intronic',startloss:'Start codon lost',stoploss:'Stop codon lost',nonsense:'Nonsense (premature stop)',frameshift:'Frameshift',missense:'Missense',inframe:'In-frame deletion/insertion',synonymous:'Synonymous',other:'Other',large:'Large deletion'};
+const CATNAME={promoter:'Promoter',utr5:"5′ untranslated region",utr3:"3′ untranslated region",splice:'Splice site (±1/2)',spliceregion:'Splice region',intronic:'Deep intronic',startloss:'Start codon lost',stoploss:'Stop codon lost',nonsense:'Nonsense (premature stop)',frameshift:'Frameshift',missense:'Missense',inframe:'In-frame deletion/insertion',synonymous:'Synonymous',other:'Complex allele (several changes)',large:'Large deletion'};
 const CLSNAME={P:'Pathogenic',LP:'Likely pathogenic',C:'Conflicting',VUS:'Uncertain significance',B:'Benign / likely benign',O:'Other'};
 const AA={Ala:'A',Arg:'R',Asn:'N',Asp:'D',Cys:'C',Gln:'Q',Glu:'E',Gly:'G',His:'H',Ile:'I',Leu:'L',Lys:'K',Met:'M',Phe:'F',Pro:'P',Ser:'S',Thr:'T',Trp:'W',Tyr:'Y',Val:'V'};
 const AAFULL={Ala:'alanine',Arg:'arginine',Asn:'asparagine',Asp:'aspartate',Cys:'cysteine',Gln:'glutamine',Glu:'glutamate',Gly:'glycine',His:'histidine',Ile:'isoleucine',Leu:'leucine',Lys:'lysine',Met:'methionine',Phe:'phenylalanine',Pro:'proline',Ser:'serine',Thr:'threonine',Trp:'tryptophan',Tyr:'tyrosine',Val:'valine',Ter:'stop'};
@@ -394,7 +394,9 @@ function renderTable(){
 
 function renderStarters(){
   const g=S.data.genes[S.gene];
-  const st=g.variants.filter(v=>v.name).slice(0,6);
+  const ORDER={HBB:['c.93-21G>A','c.118C>T','c.79G>A','c.20A>T','c.92+1G>A','c.126_129del','c.316-197C>T','c.-78A>G'],HBA2:['c.427T>C','c.427T>A','c.377T>C'],HBA1:[]};
+  const ord=ORDER[S.gene]||[]; const rk=v=>{const i=ord.indexOf(v.c); return i<0?99:i;};
+  const st=g.variants.filter(v=>v.name).sort((a,b)=>rk(a)-rk(b)).slice(0,6);
   const box=$('#starters'); if(!box) return;
   box.innerHTML=st.map(v=>`<button data-id="${v.id}"><b>${esc(v.name)}</b> <span style="color:var(--ink3)">${esc(v.c)}</span></button>`).join('')||'<p class="empty">No well-known point mutations listed for this gene. Most α-thalassaemia is caused by deletions.</p>';
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>select(g.variants.find(x=>x.id===+b.dataset.id),true));
